@@ -2,22 +2,22 @@ import SwiftUI
 
 @main
 struct ProofApp: App {
-    @StateObject private var themes = ThemeStore()
-    @StateObject private var store = PanelStore()
+    @State private var themes = ThemeStore()
+    @State private var store = PanelStore()
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(themes)
-                .environmentObject(store)
+                .environment(themes)
+                .environment(store)
                 .preferredColorScheme(themes.family.isDark ? .dark : .light)
         }
     }
 }
 
 struct RootView: View {
-    @EnvironmentObject var themes: ThemeStore
-    @EnvironmentObject var store: PanelStore
+    @Environment(ThemeStore.self) var themes
+    @Environment(PanelStore.self) var store
 
     var body: some View {
         TabView {
