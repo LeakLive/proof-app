@@ -53,6 +53,12 @@ struct RootView: View {
             themes.applyAutoIfNeeded()
             store.checkAll()
         }
+        .onOpenURL { url in
+            // axis://tab/2 opens a tab directly. Lets the simulator screenshot every screen.
+            if url.host == "tab", let n = Int(url.lastPathComponent), (0...4).contains(n) {
+                tab = n
+            }
+        }
     }
 
     var dock: some View {
