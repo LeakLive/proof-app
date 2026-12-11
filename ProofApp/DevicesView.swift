@@ -89,7 +89,7 @@ struct DevicesView: View {
                     Text(state.label)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(state.color)
-                    if let when = store.lastChecked[device.name] {
+                    if let when = store.lastChecked {
                         Text(when, style: .time)
                             .font(.system(size: 11, design: .rounded))
                             .foregroundStyle(theme.secondary)
