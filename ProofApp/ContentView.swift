@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Axis Home v6: editorial, spine-led, no card grid.
 // Huge type, one black band, devices on the axis line, big numbers.
@@ -37,10 +38,30 @@ struct HomeView: View {
             }
             .refreshable { store.checkAll() }
         }
-        .alert("Next Move", isPresented: $editingNextMove) {
-            TextField("One clear move", text: $draftNextMove)
-            Button("Save") { store.nextMove = draftNextMove }
-            Button("Cancel", role: .cancel) { }
+        .sheet(isPresented: $editingNextMove) {
+            NavigationStack {
+                Form {
+                    Section("Next Move") {
+                        TextField("One clear move", text: $draftNextMove)
+                    }
+                }
+                .navigationTitle("Next Move")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { editingNextMove = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            store.nextMove = draftNextMove
+                            Haptics.success()
+                            editingNextMove = false
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
         }
     }
 
@@ -167,6 +188,14 @@ struct HomeView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .contextMenu {
+                    Button("Check again", systemImage: "arrow.clockwise") { store.check(device) }
+                    if let host = device.host {
+                        Button("Copy address", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = host
+                        }
+                    }
+                }
                 .accessibilityLabel("\(device.name), \(state.label). Tap to check again.")
             }
         }
@@ -191,6 +220,7 @@ struct HomeView: View {
                 Spacer()
                 Button("+10") {
                     themes.tapSound()
+                    Haptics.tap()
                     store.pushupsToday += 10
                 }
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
