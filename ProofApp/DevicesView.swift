@@ -14,6 +14,7 @@ struct DevicesView: View {
                                  subtitle: "Real checks only. Tap a device to check it again.",
                                  theme: theme)
                     timeline
+                    control
                     addresses
                     Button {
                         themes.tapSound()
@@ -30,6 +31,7 @@ struct DevicesView: View {
                     .buttonStyle(.plain)
                 }
                 .padding(16)
+                .padding(.bottom, 84)
             }
             .refreshable { store.checkAll() }
         }
@@ -133,5 +135,64 @@ struct DevicesView: View {
                 .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
+    }
+}
+
+extension DevicesView {
+    var control: some View {
+        @Bindable var store = store
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("CONTROL")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .tracking(2)
+                .foregroundStyle(theme.secondary)
+            Text("Direct input and output through your mini PC hub. Tap an action, the hub does it on the real device and answers here.")
+                .font(.system(size: 12, design: .rounded))
+                .foregroundStyle(theme.secondary)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                controlButton("PC status", "desktopcomputer", "pc_status")
+                controlButton("PC screenshot", "camera.viewfinder", "pc_screenshot")
+                controlButton("A16 screenshot", "iphone", "a16_screenshot")
+                controlButton("A16 wake", "sun.max", "a16_wake")
+                controlButton("TV power", "power", "tv_power")
+                controlButton("PS4 status", "gamecontroller", "ps4_status")
+            }
+            Text(store.hubResult)
+                .font(.system(size: 13, design: .rounded))
+                .foregroundStyle(theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            Text("Hub code")
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(theme.text)
+            SecureField("Code you set on the hub", text: $store.hubCode)
+                .font(.system(size: 14, design: .rounded))
+                .foregroundStyle(theme.text)
+                .padding(11)
+                .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .padding(16)
+        .panelCard(theme)
+    }
+
+    func controlButton(_ title: String, _ icon: String, _ action: String) -> some View {
+        Button {
+            themes.tapSound()
+            Haptics.tap()
+            store.hubAction(action, label: title)
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(theme.text)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(theme.accent.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .disabled(store.hubBusy)
     }
 }
