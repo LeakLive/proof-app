@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ChatMessage: Identifiable {
     var id = UUID()
@@ -7,8 +8,8 @@ struct ChatMessage: Identifiable {
 }
 
 struct AIView: View {
-    @EnvironmentObject var themes: ThemeStore
-    @EnvironmentObject var store: PanelStore
+    @Environment(ThemeStore.self) var themes
+    @Environment(PanelStore.self) var store
     @State private var messages: [ChatMessage] = [
         ChatMessage(role: "assistant", text: "I am your panel AI. I run on Ollama on your mini PC first, free and local. Ask me anything, or tap Check connection.")
     ]
@@ -19,7 +20,7 @@ struct AIView: View {
 
     var body: some View {
         ZStack {
-            theme.bg.ignoresSafeArea()
+            PanelBackground(theme: theme)
             VStack(spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -31,6 +32,11 @@ struct AIView: View {
                             .foregroundStyle(theme.secondary)
                     }
                     Spacer()
+                    Button("Clear") {
+                        messages = [ChatMessage(role: "assistant", text: "Cleared. Ask me anything.")]
+                    }
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(theme.secondary)
                     Button("Check connection") { checkConnection() }
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(theme.accent)
@@ -51,6 +57,11 @@ struct AIView: View {
                                         .background(message.role == "user" ? theme.accent : theme.card)
                                         .clipShape(RoundedRectangle(cornerRadius: theme.radius))
                                         .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
+                                        .contextMenu {
+                                            Button("Copy", systemImage: "doc.on.doc") {
+                                                UIPasteboard.general.string = message.text
+                                            }
+                                        }
                                     if message.role != "user" { Spacer() }
                                 }
                                 .id(message.id)
