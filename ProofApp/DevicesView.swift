@@ -112,7 +112,7 @@ struct DevicesView: View {
                 .foregroundStyle(theme.secondary)
             addressField("A16 address", text: $store.a16Address, hint: "From A16 Wi-Fi settings")
             addressField("PS4 address", text: $store.ps4Address, hint: "From PS4 network settings")
-            Text("Mini PC 10.0.0.65 and TV 10.0.0.10 are set. A16 and PS4 need their addresses once, then checks are real.")
+            Text("Addresses are set from your network: Mini PC 10.0.0.65, A16 10.0.0.89, PS4 10.0.0.160, TV 10.0.0.10, router 10.0.0.1. Each device is checked on every port it really uses. If everything says No answer, iPhone may have blocked local network access: Settings, Privacy, Local Network, turn Axis on.")
                 .font(.system(size: 12, design: .rounded))
                 .foregroundStyle(theme.secondary)
         }
