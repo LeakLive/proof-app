@@ -91,7 +91,7 @@ struct AIView: View {
                     .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                .padding(.bottom, 96)
             }
         }
     }
