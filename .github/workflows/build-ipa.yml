@@ -30,9 +30,8 @@ jobs:
           xcrun simctl install "$UDID" simbuild/Build/Products/Debug-iphonesimulator/ProofApp.app
           xcrun simctl launch "$UDID" com.kayden.proofapp
           sleep 4 && mkdir -p screenshots
-          xcrun simctl io "$UDID" screenshot screenshots/0-home.png
-         xcrun simctl terminate "$UDID" com.kayden.proofapp; xcrun simctl launch "$UDID" com.kayden.proofapp -axisTab 1
-          sleep 2
+          xcrun simctl io "$UDID" screenshot screenshots/0-home.png; xcrun simctl terminate "$UDID" com.kayden.proofapp; xcrun simctl launch "$UDID" com.kayden.proofapp -axisTab 1
+         sleep 2
           xcrun simctl io "$UDID" screenshot screenshots/1-devices.png
           xcrun simctl terminate "$UDID" com.kayden.proofapp; xcrun simctl launch "$UDID" com.kayden.proofapp -axisTab 2
           sleep 2
