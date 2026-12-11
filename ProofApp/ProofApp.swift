@@ -15,27 +15,78 @@ struct ProofApp: App {
     }
 }
 
+// Axis shell: no standard tab bar. A floating glass dock, edited from the
+// LiquidGlassKit pattern, with a spring selected pill that slides between tabs.
 struct RootView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
+    @State private var tab = 0
+    @Namespace private var dockPill
+
+    let tabs: [(String, String)] = [
+        ("Home", "house.fill"),
+        ("Devices", "square.grid.2x2.fill"),
+        ("AI", "sparkles"),
+        ("Life", "heart.fill"),
+        ("Settings", "gearshape.fill"),
+    ]
 
     var body: some View {
-        TabView {
-            HomeView()
-                .tabItem { Label("Home", systemImage: "house.fill") }
-            DevicesView()
-                .tabItem { Label("Devices", systemImage: "square.grid.2x2.fill") }
-            AIView()
-                .tabItem { Label("AI", systemImage: "sparkles") }
-            LifeView()
-                .tabItem { Label("Life", systemImage: "heart.fill") }
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+        ZStack(alignment: .bottom) {
+            Group {
+                switch tab {
+                case 0: HomeView()
+                case 1: DevicesView()
+                case 2: AIView()
+                case 3: LifeView()
+                default: SettingsView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.spring(duration: 0.35), value: tab)
+
+            dock
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
         }
-        .tint(themes.theme.accent)
         .onAppear {
             themes.applyAutoIfNeeded()
             store.checkAll()
         }
+    }
+
+    var dock: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(tabs.enumerated()), id: \.offset) { index, item in
+                Button {
+                    themes.tapSound()
+                    withAnimation(.spring(duration: 0.4, bounce: 0.18)) { tab = index }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: item.1)
+                            .font(.system(size: 18, weight: .medium))
+                        Text(item.0)
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundStyle(tab == index ? themes.theme.accent : themes.theme.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background {
+                        if tab == index {
+                            Capsule()
+                                .fill(themes.theme.accent.opacity(0.14))
+                                .matchedGeometryEffect(id: "dockPill", in: dockPill)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.0)
+                .accessibilityAddTraits(tab == index ? .isSelected : [])
+            }
+        }
+        .padding(6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().stroke(themes.theme.line, lineWidth: 1))
+        .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
     }
 }
