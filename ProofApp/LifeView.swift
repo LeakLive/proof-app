@@ -96,6 +96,11 @@ struct LifeView: View {
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
+            if history.isEmpty {
+                Text("Your week builds here as you log pushups.")
+                    .font(.system(size: 12, design: .rounded))
+                    .foregroundStyle(theme.secondary)
+            }
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     VStack(spacing: 6) {
