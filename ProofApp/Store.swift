@@ -55,8 +55,8 @@ final class PanelStore {
         let d = UserDefaults.standard
         pcAddress = d.string(forKey: "pcAddress") ?? "10.0.0.65"
         tvAddress = d.string(forKey: "tvAddress") ?? "10.0.0.10"
-        a16Address = d.string(forKey: "a16Address") ?? ""
-        ps4Address = d.string(forKey: "ps4Address") ?? ""
+        a16Address = d.string(forKey: "a16Address") ?? "10.0.0.89"
+        ps4Address = d.string(forKey: "ps4Address") ?? "10.0.0.160"
         ollamaModel = d.string(forKey: "ollamaModel") ?? "qwen2.5:1.5b"
         nextMove = d.string(forKey: "nextMove") ?? "Tap to set your next move"
         moneyNote = d.string(forKey: "moneyNote") ?? ""
@@ -95,14 +95,28 @@ final class PanelStore {
         return checks[device.name] ?? .unknown
     }
 
+    // Real connection check: try every port the device actually listens on.
+    // Online if any one answers. One closed port never means the device is off.
+    func ports(for device: DeviceItem) -> [UInt16] {
+        switch device.name {
+        case "Mini PC": return [11434, 445, 3389]
+        case "A16": return [5555, 8022]
+        case "PS4": return [2121, 9020, 9090]
+        case "TV": return [7345, 8008, 80, 443]
+        case "Network": return [80, 443]
+        default: return device.port.map { [$0] } ?? []
+        }
+    }
+
     func check(_ device: DeviceItem) {
-        guard let host = device.host, !host.isEmpty, let port = device.port,
-              let nwPort = NWEndpoint.Port(rawValue: port) else {
+        let host = device.name == "Network" ? "10.0.0.1" : device.host
+        guard let host, !host.isEmpty else {
             checks[device.name] = .unknown
             return
         }
         checks[device.name] = .checking
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
+        let ports = ports(for: device)
+        var remaining = ports.count
         var finished = false
         let finish: (CheckState) -> Void = { [weak self] state in
             guard !finished else { return }
@@ -111,18 +125,34 @@ final class PanelStore {
                 self?.checks[device.name] = state
                 self?.lastChecked = Date()
             }
-            connection.cancel()
         }
-        connection.stateUpdateHandler = { state in
-            switch state {
-            case .ready: finish(.online)
-            case .failed, .cancelled: finish(.offline)
-            default: break
+        for port in ports {
+            guard let nwPort = NWEndpoint.Port(rawValue: port) else { continue }
+            let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
+            var settled = false
+            connection.stateUpdateHandler = { state in
+                guard !settled else { return }
+                switch state {
+                case .ready:
+                    settled = true
+                    finish(.online)
+                    connection.cancel()
+                case .failed, .cancelled:
+                    settled = true
+                    remaining -= 1
+                    if remaining <= 0 { finish(.offline) }
+                default:
+                    break
+                }
             }
-        }
-        connection.start(queue: .global(qos: .utility))
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 4) {
-            finish(.offline)
+            connection.start(queue: .global(qos: .utility))
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 4) {
+                guard !settled else { return }
+                settled = true
+                remaining -= 1
+                if remaining <= 0 { finish(.offline) }
+                connection.cancel()
+            }
         }
     }
 
