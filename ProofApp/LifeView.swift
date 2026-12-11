@@ -87,7 +87,8 @@ struct LifeView: View {
     }
 
     var weekBars: some View {
-        let days = store.lastSevenDays
+        let history = Array(store.pushupHistory.reversed())
+        let days: [(label: String, count: Int)] = history.map { (String($0.0.suffix(5)), $0.1) } + [("Today", store.pushupsToday)]
         let peak = max(days.map(\.count).max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 12) {
             Text("LAST 7 DAYS")
