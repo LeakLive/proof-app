@@ -24,6 +24,10 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.kayden.axis
+            CFBundleURLSchemes:
+              - axis
         NSLocalNetworkUsageDescription: Kayden Panel checks your own devices on your home network and talks to Ollama on your mini PC.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
