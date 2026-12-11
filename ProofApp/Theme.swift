@@ -128,7 +128,7 @@ final class ThemeStore {
         tintRaw = d.string(forKey: "tintChoice") ?? TintChoice.none.rawValue
         densityRaw = d.string(forKey: "density") ?? Density.regular.rawValue
         cornersRaw = d.string(forKey: "corners") ?? CornerStyle.soft.rawValue
-        accentName = d.string(forKey: "accentName") ?? "Blue"
+        accentName = d.string(forKey: "accentName") ?? "Orange"
         if !d.bool(forKey: "axisDesignV4") {
             d.set(true, forKey: "axisDesignV4")
             familyRaw = ThemeFamily.axisLayered.rawValue
