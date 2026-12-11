@@ -1,14 +1,16 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @EnvironmentObject var themes: ThemeStore
-    @EnvironmentObject var store: PanelStore
+    @Environment(ThemeStore.self) var themes
+    @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
     let accents = ["Blue", "Pink", "Green", "Orange", "Purple", "White"]
 
     var body: some View {
+        @Bindable var store = store
+        @Bindable var themes = themes
         ZStack {
-            theme.bg.ignoresSafeArea()
+            PanelBackground(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     Text("Settings")
@@ -66,6 +68,12 @@ struct SettingsView: View {
                             .tint(theme.accent)
                     }
 
+                    section("Reset look") {
+                        Button("Back to Pure Black defaults") { themes.reset(); themes.tapSound() }
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundStyle(theme.accent)
+                    }
+
                     section("Panel AI") {
                         HStack {
                             Text("Model")
@@ -77,6 +85,12 @@ struct SettingsView: View {
                                 .foregroundStyle(theme.text)
                                 .autocorrectionDisabled()
                                 .textInputAutocapitalization(.never)
+                        }
+                        if !store.availableModels.isEmpty {
+                            Text("Models on your PC")
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                .foregroundStyle(theme.text)
+                            chipRow(options: store.availableModels, selected: store.ollamaModel) { store.ollamaModel = $0 }
                         }
                         Text("Runs on Ollama on your mini PC at \(store.pcAddress):11434. Change the PC address in Devices.")
                             .font(.system(size: 12, design: .rounded))
@@ -131,7 +145,7 @@ struct SettingsView: View {
     }
 
     func pickRow(title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button { themes.tapSound(); action() } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
