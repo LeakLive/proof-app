@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct HomeView: View {
-    @EnvironmentObject var themes: ThemeStore
-    @EnvironmentObject var store: PanelStore
+    @Environment(ThemeStore.self) var themes
+    @Environment(PanelStore.self) var store
     @State private var editingNextMove = false
     @State private var draftNextMove = ""
 
@@ -17,7 +17,7 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            theme.bg.ignoresSafeArea()
+            PanelBackground(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     Text(greeting)
@@ -117,6 +117,8 @@ struct HomeView: View {
         .padding(theme.density.pad)
         .panelCard(theme)
         .onTapGesture { store.check(device) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(device.name), \(state.label), \(device.detail). Tap to check again.")
     }
 
     func lifeRow(icon: String, title: String, detail: String) -> some View {
