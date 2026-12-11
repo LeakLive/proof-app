@@ -221,7 +221,7 @@ extension PanelStore {
     func hubAction(_ action: String, label: String) {
         hubBusy = true
         hubResult = "Sending: \(label)..."
-        guard let url = URL(string: "http://\(pcAddress):8765/action") else {
+        guard let url = URL(string: "http://\(pcAddress):8766/action") else {
             hubBusy = false
             hubResult = "Bad PC address. Fix it in Devices."
             return
@@ -236,7 +236,7 @@ extension PanelStore {
             DispatchQueue.main.async {
                 self?.hubBusy = false
                 if error != nil {
-                    self?.hubResult = "Hub did not answer at \(self?.pcAddress ?? ""):8765. The hub program on your mini PC is not running yet. Elena sets it up with you, then these buttons control your devices for real."
+                    self?.hubResult = "Hub did not answer at \(self?.pcAddress ?? ""):8766. The hub program on your mini PC is not running yet. Elena sets it up with you, then these buttons control your devices for real."
                     return
                 }
                 if let data = data,
