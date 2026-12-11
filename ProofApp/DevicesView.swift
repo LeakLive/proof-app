@@ -47,8 +47,7 @@ struct DevicesView: View {
                             .frame(width: 9, height: 9)
                             .padding(.top, 22)
                         AxisLine(theme: theme)
-                            .frame(height: 54)
-                            .opacity(device.id == store.devices.last?.id ? 0 : 1)
+                            .frame(height: device.id == store.devices.last?.id ? 0 : 54)
                     }
                 }
             }
