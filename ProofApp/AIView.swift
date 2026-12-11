@@ -23,14 +23,7 @@ struct AIView: View {
             PanelBackground(theme: theme)
             VStack(spacing: 10) {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Panel AI")
-                            .font(.system(size: 22, weight: .semibold, design: .rounded))
-                            .foregroundStyle(theme.text)
-                        Text(status)
-                            .font(.system(size: 12, design: .rounded))
-                            .foregroundStyle(theme.secondary)
-                    }
+                    ScreenHeader(title: "AI", subtitle: status, theme: theme)
                     Spacer()
                     Button("Clear") {
                         messages = [ChatMessage(role: "assistant", text: "Cleared. Ask me anything.")]
