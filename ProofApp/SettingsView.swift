@@ -13,12 +13,9 @@ struct SettingsView: View {
             PanelBackground(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
-                    Text("Settings")
-                        .font(.system(size: 24, weight: .semibold, design: .rounded))
-                        .foregroundStyle(theme.text)
-                    Text("Every style, many varieties. Changes apply live, everywhere.")
-                        .font(.system(size: 13, design: .rounded))
-                        .foregroundStyle(theme.secondary)
+                    ScreenHeader(title: "Settings",
+                                 subtitle: "Every style, many varieties. Changes apply live, everywhere.",
+                                 theme: theme)
 
                     preview
 
