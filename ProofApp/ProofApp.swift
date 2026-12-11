@@ -60,6 +60,7 @@ struct RootView: View {
             ForEach(Array(tabs.enumerated()), id: \.offset) { index, item in
                 Button {
                     themes.tapSound()
+                    Haptics.select()
                     withAnimation(.spring(duration: 0.4, bounce: 0.18)) { tab = index }
                 } label: {
                     VStack(spacing: 3) {
