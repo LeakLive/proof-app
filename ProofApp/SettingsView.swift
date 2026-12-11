@@ -106,7 +106,7 @@ struct SettingsView: View {
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .foregroundStyle(theme.text)
             HStack(spacing: 10) {
-                miniCard("Mini PC", "Online")
+                miniCard("Mini PC", store.state(for: store.devices[0]).label)
                 miniCard("PS4", "nexHEN")
                 miniCard("Cruze", "Parked")
             }
