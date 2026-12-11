@@ -251,3 +251,36 @@ struct CardBackground: ViewModifier {
 extension View {
     func panelCard(_ theme: PanelTheme) -> some View { modifier(CardBackground(theme: theme)) }
 }
+
+// One header pattern for every screen. Same kind of element, same style, everywhere.
+struct ScreenHeader: View {
+    let title: String
+    let subtitle: String
+    let theme: PanelTheme
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("AXIS")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .tracking(3)
+                .foregroundStyle(theme.secondary)
+            Text(title)
+                .font(.system(size: 28, weight: .semibold, design: .rounded))
+                .tracking(-0.5)
+                .foregroundStyle(theme.text)
+            Text(subtitle)
+                .font(.system(size: 13, design: .rounded))
+                .foregroundStyle(theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// The axis: Axis's one deliberate distinctive choice, a hairline timeline with nodes.
+struct AxisLine: View {
+    let theme: PanelTheme
+    var body: some View {
+        Rectangle()
+            .fill(theme.line)
+            .frame(width: 1)
+    }
+}
