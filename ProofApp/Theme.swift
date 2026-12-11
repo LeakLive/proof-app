@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import AudioToolbox
+import LiquidGlassKit
 
 enum ThemeFamily: String, CaseIterable, Identifiable {
     case cleanLight = "Clean Light"
@@ -220,21 +221,13 @@ struct CardBackground: ViewModifier {
                     RoundedRectangle(cornerRadius: theme.radius)
                         .stroke(theme.line, lineWidth: 1)
                 }
-            } else if #available(iOS 26.0, *), theme.glass != .solid {
-                content
-                    .background(theme.card.opacity(0.35), in: RoundedRectangle(cornerRadius: theme.radius))
-                    .glassEffect(
-                        theme.glass == .tinted ? .regular.tint(theme.tint.color.opacity(0.35)) : .regular,
-                        in: RoundedRectangle(cornerRadius: theme.radius)
-                    )
             } else if theme.glass == .frosted || theme.glass == .tinted {
-                content.background {
-                    RoundedRectangle(cornerRadius: theme.radius)
-                        .fill(.ultraThinMaterial)
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius)
-                            .fill(theme.glass == .tinted ? theme.tint.color.opacity(0.22) : theme.card.opacity(0.55)))
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
-                }
+                // LiquidGlassKit (MIT, installed as a package), edited to Axis tokens:
+                // our tint, our radius, native glass on iOS 26, their material fallback below.
+                content.glassSurface(
+                    theme.glass == .tinted ? .tinted(theme.tint.color) : .frosted,
+                    in: .roundedRectangle(cornerRadius: theme.radius)
+                )
             } else {
                 content.background {
                     RoundedRectangle(cornerRadius: theme.radius)
