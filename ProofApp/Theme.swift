@@ -277,3 +277,11 @@ struct AxisLine: View {
             .frame(width: 1)
     }
 }
+
+// Native iPhone feel: real haptics, the way Apple apps respond to touch.
+import UIKit
+enum Haptics {
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func select() { UISelectionFeedbackGenerator().selectionChanged() }
+}
