@@ -95,6 +95,7 @@ struct SettingsView: View {
                     }
                 }
                 .padding(16)
+                .padding(.bottom, 84)
             }
         }
     }
