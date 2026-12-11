@@ -11,7 +11,7 @@ jobs:
       - name: Make icon
         run: |
           cat ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png | base64 -d > /tmp/axis-icon.png && mv /tmp/axis-icon.png ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png
-         sips -z 1024 1024 ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+        sips -z 1024 1024 ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png
       - run: brew install xcodegen && xcodegen generate
       - name: Build unsigned
         run: xcodebuild -project ProofApp.xcodeproj -scheme ProofApp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
@@ -30,9 +30,21 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" simbuild/Build/Products/Debug-iphonesimulator/ProofApp.app
           xcrun simctl launch "$UDID" com.kayden.proofapp
-          sleep 4
+        sleep 4
           mkdir -p screenshots
-          xcrun simctl io "$UDID" screenshot screenshots/home.png
+          xcrun simctl io "$UDID" screenshot screenshots/0-home.png
+          xcrun simctl openurl "$UDID" axis://tab/1
+          sleep 2
+          xcrun simctl io "$UDID" screenshot screenshots/1-devices.png
+          xcrun simctl openurl "$UDID" axis://tab/2
+          sleep 2
+          xcrun simctl io "$UDID" screenshot screenshots/2-ai.png
+          xcrun simctl openurl "$UDID" axis://tab/3
+          sleep 2
+          xcrun simctl io "$UDID" screenshot screenshots/3-life.png
+          xcrun simctl openurl "$UDID" axis://tab/4
+          sleep 2
+          xcrun simctl io "$UDID" screenshot screenshots/4-settings.png
           ls -lh screenshots
       - uses: actions/upload-artifact@v4
         with:
