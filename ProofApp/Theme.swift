@@ -1,4 +1,6 @@
 import SwiftUI
+import Observation
+import AudioToolbox
 
 enum ThemeFamily: String, CaseIterable, Identifiable {
     case cleanLight = "Clean Light"
@@ -58,20 +60,8 @@ enum Density: String, CaseIterable, Identifiable {
     case regular = "Regular"
     case roomy = "Roomy"
     var id: String { rawValue }
-    var spacing: CGFloat {
-        switch self {
-        case .compact: return 8
-        case .regular: return 12
-        case .roomy: return 18
-        }
-    }
-    var pad: CGFloat {
-        switch self {
-        case .compact: return 10
-        case .regular: return 14
-        case .roomy: return 20
-        }
-    }
+    var spacing: CGFloat { self == .compact ? 8 : self == .regular ? 12 : 18 }
+    var pad: CGFloat { self == .compact ? 10 : self == .regular ? 14 : 20 }
 }
 
 enum CornerStyle: String, CaseIterable, Identifiable {
@@ -79,13 +69,7 @@ enum CornerStyle: String, CaseIterable, Identifiable {
     case soft = "Soft"
     case round = "Round"
     var id: String { rawValue }
-    var radius: CGFloat {
-        switch self {
-        case .sharp: return 8
-        case .soft: return 18
-        case .round: return 28
-        }
-    }
+    var radius: CGFloat { self == .sharp ? 8 : self == .soft ? 18 : 28 }
 }
 
 struct PanelTheme {
@@ -119,15 +103,32 @@ struct PanelTheme {
     var radius: CGFloat { corners.radius }
 }
 
-final class ThemeStore: ObservableObject {
-    @AppStorage("themeFamily") var familyRaw = ThemeFamily.pureBlack.rawValue
-    @AppStorage("glassStyle") var glassRaw = GlassStyle.frosted.rawValue
-    @AppStorage("tintChoice") var tintRaw = TintChoice.none.rawValue
-    @AppStorage("density") var densityRaw = Density.regular.rawValue
-    @AppStorage("corners") var cornersRaw = CornerStyle.soft.rawValue
-    @AppStorage("accentName") var accentName = "Blue"
-    @AppStorage("soundsOn") var soundsOn = true
-    @AppStorage("autoTheme") var autoTheme = false
+@Observable
+final class ThemeStore {
+    var familyRaw: String { didSet { save("themeFamily", familyRaw) } }
+    var glassRaw: String { didSet { save("glassStyle", glassRaw) } }
+    var tintRaw: String { didSet { save("tintChoice", tintRaw) } }
+    var densityRaw: String { didSet { save("density", densityRaw) } }
+    var cornersRaw: String { didSet { save("corners", cornersRaw) } }
+    var accentName: String { didSet { save("accentName", accentName) } }
+    var soundsOn: Bool { didSet { UserDefaults.standard.set(soundsOn, forKey: "soundsOn") } }
+    var autoTheme: Bool { didSet { UserDefaults.standard.set(autoTheme, forKey: "autoTheme") } }
+
+    init() {
+        let d = UserDefaults.standard
+        familyRaw = d.string(forKey: "themeFamily") ?? ThemeFamily.pureBlack.rawValue
+        glassRaw = d.string(forKey: "glassStyle") ?? GlassStyle.frosted.rawValue
+        tintRaw = d.string(forKey: "tintChoice") ?? TintChoice.none.rawValue
+        densityRaw = d.string(forKey: "density") ?? Density.regular.rawValue
+        cornersRaw = d.string(forKey: "corners") ?? CornerStyle.soft.rawValue
+        accentName = d.string(forKey: "accentName") ?? "Blue"
+        soundsOn = d.object(forKey: "soundsOn") as? Bool ?? true
+        autoTheme = d.bool(forKey: "autoTheme")
+    }
+
+    private func save(_ key: String, _ value: String) {
+        UserDefaults.standard.set(value, forKey: key)
+    }
 
     var family: ThemeFamily { ThemeFamily(rawValue: familyRaw) ?? .pureBlack }
     var accent: Color {
@@ -157,32 +158,82 @@ final class ThemeStore: ObservableObject {
         if wantDark && !family.isDark { familyRaw = ThemeFamily.pureBlack.rawValue }
         if !wantDark && family.isDark { familyRaw = ThemeFamily.cleanLight.rawValue }
     }
+    func reset() {
+        familyRaw = ThemeFamily.pureBlack.rawValue
+        glassRaw = GlassStyle.frosted.rawValue
+        tintRaw = TintChoice.none.rawValue
+        densityRaw = Density.regular.rawValue
+        cornersRaw = CornerStyle.soft.rawValue
+        accentName = "Blue"
+    }
+    func tapSound() {
+        guard soundsOn else { return }
+        AudioServicesPlaySystemSound(1104)
+    }
+}
+
+struct PanelBackground: View {
+    var theme: PanelTheme
+    var body: some View {
+        ZStack {
+            theme.bg
+            if theme.family == .frostedGlass || theme.family == .lightWarm {
+                if #available(iOS 18.0, *) {
+                    MeshGradient(
+                        width: 3, height: 3,
+                        points: [
+                            [0, 0], [0.5, 0], [1, 0],
+                            [0, 0.5], [0.5, 0.5], [1, 0.5],
+                            [0, 1], [0.5, 1], [1, 1],
+                        ],
+                        colors: [
+                            theme.bg, theme.tint.color.opacity(0.35), theme.bg,
+                            theme.accent.opacity(0.18), theme.bg, theme.tint.color.opacity(0.25),
+                            theme.bg, theme.bg, theme.accent.opacity(0.12),
+                        ]
+                    )
+                    .opacity(0.55)
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
 }
 
 struct CardBackground: ViewModifier {
     var theme: PanelTheme
     func body(content: Content) -> some View {
-        content
-            .background {
-                if theme.family == .blackLines {
+        Group {
+            if theme.family == .blackLines {
+                content.background {
                     RoundedRectangle(cornerRadius: theme.radius)
                         .stroke(theme.line, lineWidth: 1)
-                } else if theme.glass == .frosted {
+                }
+            } else if #available(iOS 26.0, *), theme.glass != .solid {
+                content
+                    .background(theme.card.opacity(0.35), in: RoundedRectangle(cornerRadius: theme.radius))
+                    .glassEffect(
+                        theme.glass == .tinted ? .regular.tint(theme.tint.color.opacity(0.35)) : .regular,
+                        in: RoundedRectangle(cornerRadius: theme.radius)
+                    )
+            } else if theme.glass == .frosted || theme.glass == .tinted {
+                content.background {
                     RoundedRectangle(cornerRadius: theme.radius)
                         .fill(.ultraThinMaterial)
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius).fill(theme.card.opacity(0.55)))
+                        .overlay(RoundedRectangle(cornerRadius: theme.radius)
+                            .fill(theme.glass == .tinted ? theme.tint.color.opacity(0.22) : theme.card.opacity(0.55)))
                         .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
-                } else if theme.glass == .tinted {
-                    RoundedRectangle(cornerRadius: theme.radius)
-                        .fill(.ultraThinMaterial)
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius).fill(theme.tint.color.opacity(0.22)))
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
-                } else {
+                }
+            } else {
+                content.background {
                     RoundedRectangle(cornerRadius: theme.radius)
                         .fill(theme.card)
                         .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
                 }
             }
+        }
+        .animation(.spring(duration: 0.35), value: theme.family)
+        .animation(.spring(duration: 0.35), value: theme.glass)
     }
 }
 
