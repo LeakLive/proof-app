@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Make icon
         run: |
-          base64 -d ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png > /tmp/axis-icon.png && mv /tmp/axis-icon.png ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+         cat ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png | base64 -d > /tmp/axis-icon.png && mv /tmp/axis-icon.png ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png
           sips -z 1024 1024 ProofApp/Assets.xcassets/AppIcon.appiconset/icon-1024.png
       - run: brew install xcodegen && xcodegen generate
       - name: Build unsigned
