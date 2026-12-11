@@ -52,6 +52,9 @@ struct RootView: View {
         .onAppear {
             themes.applyAutoIfNeeded()
             store.checkAll()
+            // Simulator screenshots launch with -axisTab N to open a tab directly.
+            let launchTab = UserDefaults.standard.integer(forKey: "axisTab")
+            if (0...4).contains(launchTab) { tab = launchTab }
         }
         .onOpenURL { url in
             // axis://tab/2 opens a tab directly. Lets the simulator screenshot every screen.
