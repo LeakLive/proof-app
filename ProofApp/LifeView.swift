@@ -1,13 +1,15 @@
 import SwiftUI
 
 struct LifeView: View {
-    @EnvironmentObject var themes: ThemeStore
-    @EnvironmentObject var store: PanelStore
+    @Environment(ThemeStore.self) var themes
+    @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
 
     var body: some View {
+        @Bindable var store = store
+        @Bindable var themes = themes
         ZStack {
-            theme.bg.ignoresSafeArea()
+            PanelBackground(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     Text("Life")
@@ -18,9 +20,21 @@ struct LifeView: View {
                         Label("Body and Pushups", systemImage: "heart.fill")
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(theme.text)
-                        Text("Today: \(store.pushupsToday)")
+                        Text("Today: \(store.pushupsToday) of \(store.pushupGoal)")
                             .font(.system(size: 28, weight: .semibold, design: .rounded))
                             .foregroundStyle(theme.text)
+                            .contentTransition(.numericText())
+                            .animation(.spring(duration: 0.35), value: store.pushupsToday)
+                        ProgressView(value: Double(min(store.pushupsToday, store.pushupGoal)), total: Double(max(store.pushupGoal, 1)))
+                            .tint(theme.accent)
+                        Stepper("Daily goal: \(store.pushupGoal)", value: $store.pushupGoal, in: 10...300, step: 10)
+                            .font(.system(size: 14, design: .rounded))
+                            .foregroundStyle(theme.text)
+                        if !store.pushupHistory.isEmpty {
+                            Text("Last days: " + store.pushupHistory.map { "\($0.1)" }.joined(separator: ", "))
+                                .font(.system(size: 12, design: .rounded))
+                                .foregroundStyle(theme.secondary)
+                        }
                         HStack(spacing: 10) {
                             countButton("+1") { store.pushupsToday += 1 }
                             countButton("+5") { store.pushupsToday += 5 }
@@ -43,7 +57,7 @@ struct LifeView: View {
     }
 
     func countButton(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(label, action: action)
+        Button(label) { themes.tapSound(); action() }
             .font(.system(size: 14, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
