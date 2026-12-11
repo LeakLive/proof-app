@@ -10,6 +10,8 @@ enum ThemeFamily: String, CaseIterable, Identifiable {
     case blackTiles = "Black Tiles"
     case blackLines = "Black Lines"
     case frostedGlass = "Frosted Glass"
+    case axisLayered = "Axis Layered"
+    case axisBento = "Axis Bento"
     var id: String { rawValue }
     var isDark: Bool {
         switch self {
@@ -26,6 +28,8 @@ enum ThemeFamily: String, CaseIterable, Identifiable {
         case .blackTiles: return "Pure black icon tiles"
         case .blackLines: return "Pure black, thin lines, lots of space"
         case .frostedGlass: return "Frosted tinted glass, warm and soft"
+        case .axisLayered: return "Layered glass, mesh depth, subtle color"
+        case .axisBento: return "Bento tiles, subtle professional color"
         }
     }
 }
@@ -82,7 +86,8 @@ struct PanelTheme {
 
     var bg: Color {
         switch family {
-        case .cleanLight, .lightDense: return Color(red: 0.96, green: 0.97, blue: 0.98)
+        case .cleanLight, .lightDense, .axisBento: return Color(red: 0.96, green: 0.97, blue: 0.98)
+        case .axisLayered: return Color(red: 0.94, green: 0.95, blue: 0.97)
         case .lightWarm: return Color(red: 0.99, green: 0.97, blue: 0.93)
         case .pureBlack, .blackTiles, .blackLines: return .black
         case .frostedGlass: return Color(red: 0.10, green: 0.11, blue: 0.13)
@@ -90,7 +95,8 @@ struct PanelTheme {
     }
     var card: Color {
         switch family {
-        case .cleanLight, .lightDense: return .white.opacity(0.72)
+        case .cleanLight, .lightDense, .axisBento: return .white.opacity(0.78)
+        case .axisLayered: return .white.opacity(0.55)
         case .lightWarm: return .white.opacity(0.82)
         case .pureBlack, .blackTiles: return Color(red: 0.09, green: 0.09, blue: 0.10)
         case .blackLines: return .clear
@@ -122,6 +128,11 @@ final class ThemeStore {
         densityRaw = d.string(forKey: "density") ?? Density.regular.rawValue
         cornersRaw = d.string(forKey: "corners") ?? CornerStyle.soft.rawValue
         accentName = d.string(forKey: "accentName") ?? "Blue"
+        if !d.bool(forKey: "axisDesignV4") {
+            d.set(true, forKey: "axisDesignV4")
+            familyRaw = ThemeFamily.axisLayered.rawValue
+            d.set(familyRaw, forKey: "themeFamily")
+        }
         soundsOn = d.object(forKey: "soundsOn") as? Bool ?? true
         autoTheme = d.bool(forKey: "autoTheme")
     }
@@ -177,7 +188,7 @@ struct PanelBackground: View {
     var body: some View {
         ZStack {
             theme.bg
-            if theme.family == .frostedGlass || theme.family == .lightWarm {
+            if theme.family == .frostedGlass || theme.family == .lightWarm || theme.family == .axisLayered || theme.family == .axisBento {
                 if #available(iOS 18.0, *) {
                     MeshGradient(
                         width: 3, height: 3,
