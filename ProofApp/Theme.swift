@@ -131,7 +131,7 @@ final class ThemeStore {
         if !d.bool(forKey: "axisDesignV4") {
             d.set(true, forKey: "axisDesignV4")
             familyRaw = ThemeFamily.axisLayered.rawValue
-            d.set(familyRaw, forKey: "themeFamily")
+            d.set(ThemeFamily.axisLayered.rawValue, forKey: "themeFamily")
         }
         soundsOn = d.object(forKey: "soundsOn") as? Bool ?? true
         autoTheme = d.bool(forKey: "autoTheme")
