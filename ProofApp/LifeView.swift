@@ -95,7 +95,7 @@ struct LifeView: View {
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
             HStack(alignment: .bottom, spacing: 10) {
-                ForEach(days, id: \.label) { day in
+                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     VStack(spacing: 6) {
                         Text("\(day.count)")
                             .font(.system(size: 11, weight: .medium, design: .rounded))
