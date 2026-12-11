@@ -141,7 +141,7 @@ struct HomeView: View {
                 .foregroundStyle(theme.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 14)
+        .padding(.leading, label == "PUSHUPS TODAY" ? 0 : 14)
     }
 
     var deviceSpine: some View {
@@ -221,7 +221,7 @@ struct HomeView: View {
                 Button("+10") {
                     themes.tapSound()
                     Haptics.tap()
-                    store.pushupsToday += 10
+                    withAnimation(.spring(duration: 0.35)) { store.pushupsToday += 10 }
                 }
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white)
@@ -250,9 +250,6 @@ struct HomeView: View {
                     .lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(theme.secondary)
         }
         .padding(.vertical, 14)
     }
