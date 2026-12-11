@@ -1,13 +1,15 @@
 import SwiftUI
 
 struct DevicesView: View {
-    @EnvironmentObject var themes: ThemeStore
-    @EnvironmentObject var store: PanelStore
+    @Environment(ThemeStore.self) var themes
+    @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
 
     var body: some View {
+        @Bindable var store = store
+        @Bindable var themes = themes
         ZStack {
-            theme.bg.ignoresSafeArea()
+            PanelBackground(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     Text("Devices")
@@ -53,7 +55,14 @@ struct DevicesView: View {
                             .foregroundStyle(theme.text)
                         labeledField("Mini PC", text: $store.pcAddress)
                         labeledField("TV", text: $store.tvAddress)
-                        Text("Mini PC check uses Ollama on port 11434. If it says No answer, Ollama may be off or only listening on the PC itself. The AI tab explains the fix.")
+                        labeledField("A16", text: $store.a16Address)
+                        labeledField("PS4", text: $store.ps4Address)
+                        if let last = store.lastChecked {
+                            Text("Last checked \(last, style: .time)")
+                                .font(.system(size: 12, design: .rounded))
+                                .foregroundStyle(theme.secondary)
+                        }
+                        Text("Checks are real connections: Mini PC Ollama 11434, TV 80, A16 5555, PS4 2121. Add the A16 and PS4 addresses from your router or their network settings and they check live too. No answer means off, asleep, or not listening.")
                             .font(.system(size: 12, design: .rounded))
                             .foregroundStyle(theme.secondary)
                     }
