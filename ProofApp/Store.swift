@@ -49,6 +49,9 @@ final class PanelStore {
     var pushupGoal: Int { didSet { UserDefaults.standard.set(pushupGoal, forKey: "pushupGoal") } }
     var checks: [String: CheckState] = [:]
     var lastChecked: Date?
+    var hubCode: String { didSet { save("hubCode", hubCode) } }
+    var hubResult: String = "Hub not checked yet. Your mini PC runs the hub, Axis sends it safe actions."
+    var hubBusy = false
     var availableModels: [String] = []
 
     init() {
@@ -63,6 +66,13 @@ final class PanelStore {
         cruzeNote = d.string(forKey: "cruzeNote") ?? ""
         pushupsToday = d.integer(forKey: "pushupsToday")
         pushupGoal = d.object(forKey: "pushupGoal") as? Int ?? 50
+        hubCode = d.string(forKey: "hubCode") ?? ""
+        // Instant open: last known status shows immediately, fresh checks run behind it.
+        if let saved = d.dictionary(forKey: "cachedChecks") as? [String: String] {
+            for (name, raw) in saved {
+                checks[name] = raw == "online" ? .online : .offline
+            }
+        }
         rollPushupDay()
     }
 
@@ -124,6 +134,9 @@ final class PanelStore {
             DispatchQueue.main.async {
                 self?.checks[device.name] = state
                 self?.lastChecked = Date()
+                var saved = UserDefaults.standard.dictionary(forKey: "cachedChecks") as? [String: String] ?? [:]
+                saved[device.name] = state == .online ? "online" : "offline"
+                UserDefaults.standard.set(saved, forKey: "cachedChecks")
             }
         }
         for port in ports {
@@ -146,7 +159,7 @@ final class PanelStore {
                 }
             }
             connection.start(queue: .global(qos: .utility))
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 4) {
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5) {
                 guard !settled else { return }
                 settled = true
                 remaining -= 1
@@ -199,5 +212,41 @@ final class PanelStore {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: Date())
+    }
+}
+
+extension PanelStore {
+    // Direct input and output: Axis sends one safe action to the hub on the mini PC.
+    // The hub does the work on the real device and answers with what happened.
+    func hubAction(_ action: String, label: String) {
+        hubBusy = true
+        hubResult = "Sending: \(label)..."
+        guard let url = URL(string: "http://\(pcAddress):8765/action") else {
+            hubBusy = false
+            hubResult = "Bad PC address. Fix it in Devices."
+            return
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !hubCode.isEmpty { request.setValue(hubCode, forHTTPHeaderField: "X-Axis-Code") }
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["action": action])
+        URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
+            DispatchQueue.main.async {
+                self?.hubBusy = false
+                if error != nil {
+                    self?.hubResult = "Hub did not answer at \(self?.pcAddress ?? ""):8765. The hub program on your mini PC is not running yet. Elena sets it up with you, then these buttons control your devices for real."
+                    return
+                }
+                if let data = data,
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let message = json["message"] as? String {
+                    self?.hubResult = message
+                } else {
+                    self?.hubResult = "Hub answered. \(label) sent."
+                }
+            }
+        }.resume()
     }
 }
