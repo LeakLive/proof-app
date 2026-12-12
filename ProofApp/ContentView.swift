@@ -245,20 +245,20 @@ struct HomeView: View {
                 Button {
                     themes.tapSound()
                     Haptics.select()
-                    devicesAnchor = "radar"
+                    devicesAnchor = "control"
                     withAnimation(AxisTokens.spring) { tab = 1 }
-                    store.hubAction("radar_status", label: "Radar")
+                    store.hubAction("pc_screenshot", label: "PC screenshot")
                 } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
-                            Image(systemName: "dot.radiowaves.left.and.right")
+                            Image(systemName: "desktopcomputer")
                                 .font(.system(size: 18, weight: .medium))
                                 .foregroundStyle(AxisTokens.indigo)
-                            Text("Radar")
+                            Text("PC")
                                 .font(AxisTokens.uiFont(18, weight: .bold))
                                 .foregroundStyle(theme.text)
                         }
-                        Text("Ward Radar")
+                        Text("Screenshot · Live")
                             .font(AxisTokens.uiFont(13))
                             .foregroundStyle(theme.secondary)
                     }
