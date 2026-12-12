@@ -11,6 +11,8 @@ struct HomeView: View {
     @Binding var devicesAnchor: String
     @State private var editingNextMove = false
     @State private var draftNextMove = ""
+    @State private var activityFilter = "All"
+    @State private var selectedActivity: String?
     var theme: PanelTheme { themes.theme }
 
     var greeting: String {
@@ -96,17 +98,46 @@ struct HomeView: View {
             Text("Activity")
                 .font(AxisTokens.uiFont(17, weight: .bold))
                 .foregroundStyle(theme.text)
-            if store.activity.isEmpty {
+            HStack(spacing: 8) {
+                ForEach(["All", "Lights", "Radar", "Hub"], id: \.self) { f in
+                    Button(f) { activityFilter = f }
+                        .font(AxisTokens.uiFont(12, weight: .bold))
+                        .foregroundStyle(activityFilter == f ? .white : theme.secondary)
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(activityFilter == f ? AxisTokens.blue : theme.subtle)
+                        .clipShape(Capsule())
+                }
+            }
+            let shown = store.activity.filter { activityFilter == "All" || $0.localizedCaseInsensitiveContains(activityFilter) || (activityFilter == "Hub" && $0.localizedCaseInsensitiveContains("Mini PC")) }
+            if shown.isEmpty {
                 Text("Tap Lights, Radar, or Control. What happens shows here.")
                     .font(AxisTokens.uiFont(14)).foregroundStyle(theme.secondary)
             } else {
-                ForEach(Array(store.activity.prefix(4).enumerated()), id: \.offset) { _, line in
-                    Text(line).font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
-                        .lineLimit(2)
+                ForEach(Array(shown.prefix(4).enumerated()), id: \.offset) { _, line in
+                    Button { selectedActivity = line } label: {
+                        HStack {
+                            Text(line).font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
+                                .lineLimit(2).multilineTextAlignment(.leading)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(theme.secondary)
+                        }
+                    }
+                    .buttonStyle(.axisPress)
                 }
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
+        .sheet(item: Binding(get: { selectedActivity.map { ActivityItem(text: $0) } },
+                             set: { selectedActivity = $0?.text })) { item in
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Activity").font(AxisTokens.uiFont(22, weight: .bold))
+                Text(item.text).font(AxisTokens.uiFont(16)).foregroundStyle(theme.secondary)
+                Spacer()
+            }
+            .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+            .presentationDetents([.medium])
+        }
     }
 
     var masthead: some View {
@@ -416,3 +447,5 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 }
+
+struct ActivityItem: Identifiable { let text: String; var id: String { text } }
