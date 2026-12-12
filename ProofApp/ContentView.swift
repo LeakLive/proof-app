@@ -79,7 +79,7 @@ struct HomeView: View {
             Circle().fill(store.hubOnline == true ? AxisTokens.liveGreen : theme.secondary)
                 .frame(width: 9, height: 9)
             Text(store.hubCode.isEmpty ? "Add your hub code in Control to connect everything" :
-                 store.hubOnline == true ? "Live. Everything is connected." : "Checking your devices...")
+                 store.hubOnline == true ? "Live. Hub answered in \(store.hubLatencyMs ?? 0) ms." : store.hubReason + ". Checking again soon.")
                 .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.text)
             Spacer()

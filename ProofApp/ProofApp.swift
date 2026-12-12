@@ -55,6 +55,15 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(AxisTokens.spring, value: tab)
 
+            VStack {
+                LinearGradient(colors: [themes.theme.bg, themes.theme.bg.opacity(0)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 58)
+                    .allowsHitTesting(false)
+                Spacer()
+            }
+            .ignoresSafeArea(edges: .top)
+
             dock
                 .padding(.horizontal, 32)
                 .padding(.bottom, 12)

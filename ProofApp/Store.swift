@@ -61,6 +61,8 @@ final class PanelStore {
     var availableModels: [String] = []
     var activity: [String] = UserDefaults.standard.stringArray(forKey: "axisActivity") ?? []
     var lastHubAt: Date?
+    var hubLatencyMs: Int?
+    var hubReason: String = "Not checked yet"
 
     var updatedText: String {
         guard let lastChecked else { return "Not checked yet" }
@@ -254,6 +256,7 @@ extension PanelStore {
     // mini PC. The hub does the work on the real device and answers with
     // what happened, plus live fields (lights, radar, screenshot image).
     func hubAction(_ action: String, label: String, params: [String: Any] = [:]) {
+        let started = Date()
         hubBusy = true
         if action.hasPrefix("lights") { lightsMessage = "Sending: \(label)..." }
         if action.hasPrefix("radar") { radarMessage = "Checking radar..." }
@@ -277,6 +280,8 @@ extension PanelStore {
                 self.hubBusy = false
                 if error != nil {
                     self.hubOnline = false
+                    self.hubLatencyMs = nil
+                    self.hubReason = self.hubCode.isEmpty ? "No hub code" : "Unreachable"
                     self.hubResult = "Hub did not answer at \(self.pcAddress):8766. Check the mini PC is on and on the same Wi-Fi."
                     if action.hasPrefix("lights") { self.lightsMessage = self.hubResult }
                     if action.hasPrefix("radar") { self.radarMessage = self.hubResult }
@@ -289,6 +294,8 @@ extension PanelStore {
                     return
                 }
                 self.hubOnline = !message.hasPrefix("Wrong hub code")
+                self.hubLatencyMs = Int(Date().timeIntervalSince(started) * 1000)
+                self.hubReason = message.hasPrefix("Wrong hub code") ? "Wrong hub code" : "Connected"
                 self.lastHubAt = Date()
                 self.lastChecked = Date()
                 if action != "pc_status" || self.activity.first?.contains("Mini PC") != true {

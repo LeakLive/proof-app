@@ -204,6 +204,7 @@ struct AIView: View {
                 cache = saved
             }
             prewarm()
+            if AxisAudit.state != 7 { checkConnection() }
             if AxisAudit.state == 5 { loadModels(); showModels = true }
             if AxisAudit.state == 7 {
                 route = "Mini PC"; busy = true; status = "Thinking"

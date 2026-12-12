@@ -19,8 +19,8 @@ struct LifeView: View {
                                  theme: theme)
                     nextMoveCard
                     statGrid
-                    notesCard
                     pushupControls
+                    notesCard
                     weekBars
                     noteCard(title: "Money and Jobs",
                              text: Binding(get: { store.moneyNote }, set: { store.moneyNote = $0 }),
