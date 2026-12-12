@@ -38,24 +38,26 @@ struct DevicesView: View {
     }
 
     var timeline: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 0) {
-                ForEach(store.devices) { device in
+        VStack(spacing: 0) {
+            ForEach(store.devices) { device in
+                HStack(alignment: .top, spacing: 14) {
                     VStack(spacing: 0) {
                         Circle()
                             .fill(store.state(for: device).color)
                             .frame(width: 9, height: 9)
-                            .padding(.top, 22)
-                        AxisLine(theme: theme)
-                            .frame(height: device.id == store.devices.last?.id ? 0 : 54)
+                            .padding(.top, 20)
+                        Rectangle()
+                            .fill(theme.line)
+                            .frame(width: 1)
+                            .frame(maxHeight: .infinity)
+                            .opacity(device.id == store.devices.last?.id ? 0 : 1)
                     }
-                }
-            }
-            VStack(spacing: 0) {
-                ForEach(store.devices) { device in
-                    deviceRow(device)
-                    if device.id != store.devices.last?.id {
-                        Divider().overlay(theme.line)
+                    .frame(width: 9)
+                    VStack(spacing: 0) {
+                        deviceRow(device)
+                        if device.id != store.devices.last?.id {
+                            Divider().overlay(theme.line)
+                        }
                     }
                 }
             }
