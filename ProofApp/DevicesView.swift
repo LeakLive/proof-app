@@ -48,6 +48,17 @@ struct DevicesView: View {
                             }
                             .buttonStyle(.axisPress)
                         }
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Controls").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
+                            HStack(spacing: 10) {
+                                Button("Sync Lights") { store.hubAction("lights_status", label: "Lights") }
+                                Button("Test Radar") { store.hubAction("radar_status", label: "Radar") }
+                                Button("Ping Hub") { store.checkAll() }
+                            }
+                            .font(AxisTokens.uiFont(14, weight: .bold))
+                            .foregroundStyle(AxisTokens.blue)
+                        }
+                        .padding(16).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
                         ForEach(store.devices) { device in
                             deviceCard(device)
                         }
