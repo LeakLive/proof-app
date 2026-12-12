@@ -24,7 +24,7 @@ enum AxisTokens {
     // Radius
     static let composerRadius: CGFloat = 26
     static let bubbleRadius: CGFloat = 20
-    static let cardRadius: CGFloat = 20
+    static let cardRadius: CGFloat = 24
     static let controlRadius: CGFloat = 12
 
     // Spacing, 4pt grid
@@ -296,30 +296,12 @@ struct PanelBackground: View {
 struct CardBackground: ViewModifier {
     var theme: PanelTheme
     func body(content: Content) -> some View {
-        Group {
-            if theme.family == .blackLines {
-                content.background {
-                    RoundedRectangle(cornerRadius: theme.radius)
-                        .stroke(theme.line, lineWidth: 1)
-                }
-            } else if theme.glass == .frosted || theme.glass == .tinted {
-                // LiquidGlassKit (MIT, installed as a package), edited to Axis tokens:
-                // our tint, our radius, native glass on iOS 26, their material fallback below.
-                content.glassSurface(
-                    theme.glass == .tinted ? .tinted(theme.tint.color) : .frosted,
-                    in: .roundedRectangle(cornerRadius: theme.radius)
-                )
-            } else {
-                content.background {
-                    RoundedRectangle(cornerRadius: theme.radius)
-                        .fill(theme.card)
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
-                        .shadow(color: .clear, radius: 0) // hairlines, not shadows
-                }
-            }
+        content.background {
+            RoundedRectangle(cornerRadius: theme.radius)
+                .fill(theme.card)
+                .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
         }
         .animation(AxisTokens.spring, value: theme.family)
-        .animation(AxisTokens.spring, value: theme.glass)
     }
 }
 
@@ -333,9 +315,13 @@ struct ScreenHeader: View {
     let subtitle: String
     let theme: PanelTheme
     var body: some View {
-        VStack(alignment: .leading, spacing: AxisTokens.space4) {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("AXIS")
+                .font(AxisTokens.uiFont(13, weight: .semibold))
+                .tracking(1)
+                .foregroundStyle(theme.secondary)
             Text(title)
-                .font(AxisTokens.uiFont(32, weight: .bold))
+                .font(AxisTokens.uiFont(34, weight: .bold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.text)
             if !subtitle.isEmpty {

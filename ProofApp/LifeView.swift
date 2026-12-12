@@ -1,55 +1,145 @@
 import SwiftUI
 
+// Life, Clean Ice mockup layout: AXIS header, white Next Move card,
+// 2x2 stat cards, Notes card, then pushup controls and note fields.
 struct LifeView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
+    @State private var editingNextMove = false
+    @State private var draftNextMove = ""
 
     var body: some View {
         ZStack {
             PanelBackground(theme: theme)
             ScrollView {
-                VStack(alignment: .leading, spacing: AxisTokens.space20) {
+                VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader(title: "Life",
-                                 subtitle: "",
+                                 subtitle: "Your day, plain and real.",
                                  theme: theme)
-                    pushupHero
+                    nextMoveCard
+                    statGrid
+                    notesCard
+                    pushupControls
                     weekBars
-                    noteCard(icon: "briefcase.fill", title: "Money and Jobs",
+                    noteCard(title: "Money and Jobs",
                              text: Binding(get: { store.moneyNote }, set: { store.moneyNote = $0 }),
                              hint: "Applications, replies, money notes")
-                    noteCard(icon: "car.fill", title: "Cruze",
+                    noteCard(title: "Cruze",
                              text: Binding(get: { store.cruzeNote }, set: { store.cruzeNote = $0 }),
                              hint: "Oil, coolant, parts, next fix")
+                    Color.clear.frame(height: 84)
                 }
-                .padding(16)
-                .padding(.bottom, 96)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+            }
+        }
+        .sheet(isPresented: $editingNextMove) {
+            NavigationStack {
+                Form {
+                    Section("Next Move") {
+                        TextField("One clear move", text: $draftNextMove)
+                    }
+                }
+                .navigationTitle("Next Move")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { editingNextMove = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            store.nextMove = draftNextMove
+                            Haptics.success()
+                            editingNextMove = false
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    var nextMoveCard: some View {
+        Button {
+            draftNextMove = store.nextMove
+            editingNextMove = true
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("NEXT MOVE")
+                    .font(AxisTokens.uiFont(12, weight: .semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(AxisTokens.blue)
+                Text(store.nextMove)
+                    .font(AxisTokens.uiFont(30, weight: .bold))
+                    .tracking(-0.3)
+                    .foregroundStyle(theme.text)
+                    .multilineTextAlignment(.leading)
+                Text("One move. Keeps your word.")
+                    .font(AxisTokens.uiFont(15))
+                    .foregroundStyle(theme.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .panelCard(theme)
+        }
+        .buttonStyle(.axisPress)
+    }
+
+    var statGrid: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                statCard(value: "\(store.pushupsToday)", label: "Pushups today")
+                statCard(value: "\(store.pushupGoal)", label: "Daily goal")
+            }
+            HStack(spacing: 12) {
+                statCard(value: "483", label: "Pushups total")
+                statCard(value: "100", label: "Squats total")
             }
         }
     }
 
-    var pushupHero: some View {
+    func statCard(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value)
+                .font(AxisTokens.uiFont(36, weight: .bold))
+                .tracking(-0.5)
+                .foregroundStyle(theme.text)
+                .contentTransition(.numericText())
+            Text(label)
+                .font(AxisTokens.uiFont(14))
+                .foregroundStyle(theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .panelCard(theme)
+    }
+
+    var notesCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("NOTES")
+                .font(AxisTokens.uiFont(12, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(theme.secondary)
+            Text("Notes stay on your phone. Tap to write the next real thing.")
+                .font(AxisTokens.uiFont(17))
+                .foregroundStyle(theme.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .panelCard(theme)
+    }
+
+    var pushupControls: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("\(store.pushupsToday)")
-                    .font(AxisTokens.serifFont(56, weight: .semibold))
-                    .tracking(-1)
-                    .foregroundStyle(theme.text)
-                    .contentTransition(.numericText())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Pushups Today")
-                        .font(AxisTokens.uiFont(14, weight: .medium))
-                        .foregroundStyle(theme.text)
-                    Text("Goal \(store.pushupGoal)")
-                        .font(AxisTokens.uiFont(12))
-                        .foregroundStyle(theme.secondary)
-                }
-                Spacer()
-            }
+            Text("Pushups")
+                .font(AxisTokens.uiFont(17, weight: .bold))
+                .foregroundStyle(theme.text)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(theme.line)
-                    Capsule().fill(theme.accent)
+                    Capsule().fill(AxisTokens.blue)
                         .frame(width: geo.size.width * min(Double(store.pushupsToday) / Double(max(store.pushupGoal, 1)), 1))
                 }
             }
@@ -59,33 +149,32 @@ struct LifeView: View {
                 ForEach([1, 5, 10, 25], id: \.self) { amount in
                     Button("+\(amount)") {
                         themes.tapSound()
+                        Haptics.tap()
                         store.pushupsToday += amount
                     }
-                    .font(AxisTokens.uiFont(14, weight: .semibold))
-                    .foregroundStyle(theme.accent)
+                    .font(AxisTokens.uiFont(15, weight: .semibold))
+                    .foregroundStyle(AxisTokens.blue)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(theme.subtle)
+                    .padding(.vertical, 11)
+                    .background(AxisTokens.blue.opacity(0.10))
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(theme.line, lineWidth: 1))
                 }
             }
             HStack {
-                Text("Daily Goal")
-                    .font(AxisTokens.uiFont(13))
+                Text("Daily goal")
+                    .font(AxisTokens.uiFont(15))
                     .foregroundStyle(theme.secondary)
                 Spacer()
                 Stepper("\(store.pushupGoal)", value: Binding(
                     get: { store.pushupGoal },
                     set: { store.pushupGoal = $0 }), in: 10...300, step: 10)
-                    .font(AxisTokens.uiFont(13))
+                    .font(AxisTokens.uiFont(15))
                     .foregroundStyle(theme.text)
                     .fixedSize()
             }
         }
         .padding(18)
         .panelCard(theme)
-        
     }
 
     var weekBars: some View {
@@ -93,26 +182,25 @@ struct LifeView: View {
         let days: [(label: String, count: Int)] = history.map { (String($0.0.suffix(5)), $0.1) } + [("Today", store.pushupsToday)]
         let peak = max(days.map(\.count).max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Last 7 Days")
-                .font(AxisTokens.uiFont(11, weight: .semibold))
-                .tracking(2)
-                .foregroundStyle(theme.secondary)
+            Text("Last 7 days")
+                .font(AxisTokens.uiFont(17, weight: .bold))
+                .foregroundStyle(theme.text)
             if history.isEmpty {
                 Text("Log pushups to build your week.")
-                    .font(AxisTokens.uiFont(12))
+                    .font(AxisTokens.uiFont(14))
                     .foregroundStyle(theme.secondary)
             }
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     VStack(spacing: 6) {
                         Text("\(day.count)")
-                            .font(AxisTokens.uiFont(11, weight: .medium))
+                            .font(AxisTokens.uiFont(12, weight: .medium))
                             .foregroundStyle(theme.secondary)
                         RoundedRectangle(cornerRadius: 5)
-                            .fill(day.count > 0 ? theme.accent : theme.line)
+                            .fill(day.count > 0 ? AxisTokens.blue : theme.line)
                             .frame(height: max(6, 64 * Double(day.count) / Double(peak)))
                         Text(day.label)
-                            .font(AxisTokens.uiFont(11))
+                            .font(AxisTokens.uiFont(12))
                             .foregroundStyle(theme.secondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -120,25 +208,25 @@ struct LifeView: View {
             }
             .frame(height: 104, alignment: .bottom)
         }
-        .padding(16)
+        .padding(18)
         .panelCard(theme)
     }
 
-    func noteCard(icon: String, title: String, text: Binding<String>, hint: String) -> some View {
+    func noteCard(title: String, text: Binding<String>, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: icon)
-                .font(AxisTokens.uiFont(15, weight: .semibold))
+            Text(title)
+                .font(AxisTokens.uiFont(17, weight: .bold))
                 .foregroundStyle(theme.text)
             TextField(hint, text: text, axis: .vertical)
-                .font(AxisTokens.uiFont(14))
+                .font(AxisTokens.uiFont(15))
                 .foregroundStyle(theme.text)
                 .lineLimit(2...4)
-                .padding(11)
+                .padding(12)
                 .background(theme.subtle)
-                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
-                .overlay(RoundedRectangle(cornerRadius: AxisTokens.controlRadius).stroke(theme.line, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line, lineWidth: 1))
         }
-        .padding(16)
+        .padding(18)
         .panelCard(theme)
     }
 }

@@ -30,14 +30,13 @@ struct RootView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @State private var tab = 0
-    @Namespace private var dockPill
 
     let tabs: [(String, String)] = [
-        ("Home", "house.fill"),
-        ("Devices", "square.grid.2x2.fill"),
+        ("Home", "house"),
+        ("Devices", "square.grid.2x2"),
         ("AI", "sparkles"),
-        ("Life", "heart.fill"),
-        ("Settings", "gearshape.fill"),
+        ("Life", "heart"),
+        ("Settings", "gearshape"),
     ]
 
     var body: some View {
@@ -55,8 +54,8 @@ struct RootView: View {
             .animation(AxisTokens.spring, value: tab)
 
             dock
-                .padding(.horizontal, 28)
-                .padding(.bottom, 14)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
         }
         .onAppear {
             themes.applyAutoIfNeeded()
@@ -73,40 +72,33 @@ struct RootView: View {
     }
 
     var dock: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { index, item in
                 Button {
                     themes.tapSound()
                     Haptics.select()
                     withAnimation(AxisTokens.spring) { tab = index }
                 } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 5) {
                         Image(systemName: item.1)
-                            .font(.system(size: 17, weight: .medium))
-                            .scaleEffect(tab == index ? 1.1 : 1)
+                            .font(.system(size: 20, weight: .medium))
                         Circle()
                             .fill(tab == index ? AxisTokens.blue : Color.clear)
                             .frame(width: 5, height: 5)
                     }
-                    .foregroundStyle(tab == index ? AxisTokens.blue : themes.theme.secondary.opacity(0.75))
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .padding(.vertical, 8)
-                    .background {
-                        if tab == index {
-                            Capsule()
-                                .fill(themes.theme.subtle.opacity(themes.theme.family.isDark ? 0.9 : 1))
-                                .matchedGeometryEffect(id: "dockPill", in: dockPill)
-                        }
-                    }
+                    .foregroundStyle(tab == index ? AxisTokens.blue : themes.theme.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(item.0)
                 .accessibilityAddTraits(tab == index ? .isSelected : [])
             }
         }
-        .padding(5)
-        .background(.ultraThinMaterial, in: Capsule())
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(themes.theme.family.isDark ? AxisTokens.elevated : AxisTokens.surface, in: Capsule())
         .overlay(Capsule().stroke(themes.theme.line, lineWidth: 1))
-        .shadow(color: AxisTokens.charcoal.opacity(0.10), radius: 14, y: 6)
+        .shadow(color: AxisTokens.charcoal.opacity(0.08), radius: 12, y: 4)
     }
 }

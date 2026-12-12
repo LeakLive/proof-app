@@ -11,11 +11,11 @@ struct AIView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @State private var messages: [ChatMessage] = [
-        ChatMessage(role: "assistant", text: "Ask me anything. I run locally on your Mini PC.")
+        ChatMessage(role: "assistant", text: "I run on your mini PC first, free and local. Ask me anything, or tap a starter.")
     ]
     @State private var input = ""
     @State private var busy = false
-    @State private var status = "Not Checked"
+    @State private var status = "Not checked"
     @State private var cache: [String: String] = [:]
     @State private var route = "Ready"
     @State private var showModels = false
@@ -43,12 +43,33 @@ struct AIView: View {
                     }
                     .font(AxisTokens.uiFont(13, weight: .semibold))
                     .foregroundStyle(theme.secondary)
-                    Button("Check Connection") { checkConnection() }
-                        .font(AxisTokens.uiFont(13, weight: .semibold))
-                        .foregroundStyle(theme.accent)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+
+                Button { checkConnection() } label: {
+                    HStack(spacing: 12) {
+                        Circle().fill(AxisTokens.liveGreen).frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Axis Brain · on your mini PC")
+                                .font(AxisTokens.uiFont(16, weight: .semibold))
+                                .foregroundStyle(ink)
+                            Text(status == "Not checked" ? "Local first. Nothing leaves home." : status)
+                                .font(AxisTokens.uiFont(14))
+                                .foregroundStyle(theme.secondary)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(pillBg)
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(theme.line, lineWidth: 1))
+                }
+                .buttonStyle(.axisPress)
+                .padding(.horizontal, 20)
 
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -74,13 +95,12 @@ struct AIView: View {
                             }
                             if messages.count == 1 && !busy {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("Suggestions").font(AxisTokens.uiFont(15, weight: .semibold)).foregroundStyle(theme.secondary)
-                                    ForEach(["What devices are online?", "What is my next move?", "What is 12 * 8?"], id: \.self) { prompt in
+                                    ForEach(["What devices are online?", "What is my next move?", "What is 12 × 8?"], id: \.self) { prompt in
                                         Button { input = prompt; send() } label: {
-                                            HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold)) }
-                                                .foregroundStyle(ink).padding(14)
-                                                .background(pillBg).clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
-                                                .overlay(RoundedRectangle(cornerRadius: AxisTokens.cardRadius).stroke(theme.line, lineWidth: 1))
+                                            HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)) }
+                                                .foregroundStyle(ink).padding(.horizontal, 20).padding(.vertical, 17)
+                                                .background(pillBg).clipShape(Capsule())
+                                                .overlay(Capsule().stroke(theme.line, lineWidth: 1))
                                         }.buttonStyle(.axisPress)
                                     }
                                 }.padding(.top, 18)
@@ -106,7 +126,7 @@ struct AIView: View {
                                 .overlay(RoundedRectangle(cornerRadius: AxisTokens.cardRadius).stroke(theme.line, lineWidth: 1))
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 20)
                     }
                     .onChange(of: messages.count) { _ in
                         if let last = messages.last {
@@ -115,55 +135,54 @@ struct AIView: View {
                     }
                 }
 
-                HStack(spacing: AxisTokens.space12) {
-                    Button { loadModels(); showModels = true } label: {
-                        HStack(spacing: 5) {
-                            Text(store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel)
-                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
-                        }
-                        .font(AxisTokens.codeFont)
-                        .foregroundStyle(AxisTokens.parchment)
-                    }
-                    .buttonStyle(.axisPress)
-                    Rectangle().fill(AxisTokens.parchment.opacity(0.18)).frame(width: 1, height: 16)
-                    Text(busy ? "Thinking" : route)
-                        .font(AxisTokens.codeFont)
-                        .foregroundStyle(AxisTokens.terracotta)
-                    Spacer()
-                    Text(status)
-                        .font(AxisTokens.uiFont(13, weight: .medium))
-                        .foregroundStyle(AxisTokens.parchment.opacity(0.75))
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, AxisTokens.space16)
-                .padding(.vertical, AxisTokens.space12)
-                .background(AxisTokens.code)
-                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
-                .padding(.horizontal, 16)
                 HStack(spacing: AxisTokens.space8) {
                     TextField("Ask Axis...", text: $input, axis: .vertical)
-                        .font(AxisTokens.uiFont(15))
+                        .font(AxisTokens.uiFont(16))
                         .foregroundStyle(ink)
                         .lineLimit(1...4)
                         .padding(.vertical, AxisTokens.space8)
                     Button {
                         send()
                     } label: {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 32))
-                            .foregroundStyle(accent)
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 42, height: 42)
+                            .background(AxisTokens.blue)
+                            .clipShape(Circle())
                     }
                     .buttonStyle(.axisPress)
                     .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                .padding(.horizontal, AxisTokens.space16)
-                .padding(.vertical, AxisTokens.space8)
+                .padding(.leading, 20)
+                .padding(.trailing, 8)
+                .padding(.vertical, 7)
                 .background(pillBg)
-                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.composerRadius))
-                .overlay(RoundedRectangle(cornerRadius: AxisTokens.composerRadius).stroke(theme.line, lineWidth: 1))
-                .shadow(color: AxisTokens.charcoal.opacity(dark ? 0 : 0.08), radius: 16, y: 6)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 96)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(theme.line, lineWidth: 1))
+                .padding(.horizontal, 20)
+
+                HStack(spacing: 10) {
+                    Button { loadModels(); showModels = true } label: {
+                        HStack(spacing: 6) {
+                            Text(store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel)
+                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+                        }
+                        .font(AxisTokens.uiFont(15, weight: .semibold))
+                        .foregroundStyle(AxisTokens.blue)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 9)
+                        .background(AxisTokens.blue.opacity(0.10))
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(.axisPress)
+                    Spacer()
+                    Text(busy ? "Thinking" : route)
+                        .font(AxisTokens.uiFont(15, weight: .medium))
+                        .foregroundStyle(theme.secondary)
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 88)
             }
         }
         .onAppear {

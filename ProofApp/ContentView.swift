@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-// Axis Home v6: editorial, spine-led, no card grid.
-// Huge type, one black band, devices on the axis line, big numbers.
+// Axis Home, Clean Ice mockup layout: AXIS + date, two-line greeting,
+// bento focal card with Lights/Radar, blue Next Move band, three stat
+// cards, grouped Devices card, slim dock.
 struct HomeView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
@@ -12,30 +13,32 @@ struct HomeView: View {
 
     var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
-        if hour < 12 { return "Good morning" }
-        if hour < 18 { return "Good afternoon" }
-        return "Good evening"
+        if hour < 12 { return "Good morning," }
+        if hour < 18 { return "Good afternoon," }
+        return "Good evening,"
     }
 
-    var onlineCount: Int {
-        store.devices.filter { store.state(for: $0) == .online }.count
+    var dateText: String {
+        let f = DateFormatter()
+        f.dateFormat = "EEE, MMM d"
+        return f.string(from: Date())
     }
 
     var body: some View {
         ZStack {
             PanelBackground(theme: theme)
             ScrollView {
-                VStack(alignment: .leading, spacing: AxisTokens.space24) {
+                VStack(alignment: .leading, spacing: 16) {
                     masthead
+                    bento
                     nextMoveBand
-                    numbers
-                    lightsRadar
-                    deviceSpine
+                    statCards
+                    devicesCard
                     lifeRows
-                    Color.clear.frame(height: 96)
+                    Color.clear.frame(height: 84)
                 }
-                .padding(.horizontal, AxisTokens.space20)
-                .padding(.top, 18)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
             }
             .refreshable { store.checkAll() }
         }
@@ -68,14 +71,102 @@ struct HomeView: View {
     }
 
     var masthead: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(Date(), style: .date)
-                .font(AxisTokens.uiFont(15, weight: .medium))
-                .foregroundStyle(theme.secondary)
-            (Text(greeting + ", ").font(AxisTokens.uiFont(34, weight: .bold))
-             + Text("Kayden").font(AxisTokens.uiFont(34, weight: .bold)).foregroundColor(AxisTokens.blue))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("AXIS")
+                    .font(AxisTokens.uiFont(13, weight: .semibold))
+                    .tracking(1)
+                    .foregroundStyle(theme.secondary)
+                Spacer()
+                Text(dateText)
+                    .font(AxisTokens.uiFont(14))
+                    .foregroundStyle(theme.secondary)
+            }
+            Text(greeting)
+                .font(AxisTokens.uiFont(38, weight: .bold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.text)
+            Text("Kayden")
+                .font(AxisTokens.uiFont(38, weight: .bold))
+                .tracking(-0.5)
+                .foregroundStyle(AxisTokens.blue)
+        }
+    }
+
+    var bento: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 7) {
+                    Circle().fill(AxisTokens.liveGreen).frame(width: 9, height: 9)
+                    Text("AXIS BRAIN")
+                        .font(AxisTokens.uiFont(12, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(theme.secondary)
+                }
+                Text("Ready on your mini PC")
+                    .font(AxisTokens.uiFont(26, weight: .bold))
+                    .tracking(-0.3)
+                    .foregroundStyle(theme.text)
+                Text("Warm answer 1.13s")
+                    .font(AxisTokens.uiFont(15, weight: .semibold))
+                    .foregroundStyle(AxisTokens.blue)
+                Text("Local · private · ~986 MB")
+                    .font(AxisTokens.uiFont(13))
+                    .foregroundStyle(theme.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .panelCard(theme)
+
+            VStack(spacing: 12) {
+                Button {
+                    themes.tapSound()
+                    store.checkAll()
+                } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "lightbulb")
+                                .font(.system(size: 19, weight: .medium))
+                                .foregroundStyle(Color(red: 1, green: 0.8, blue: 0))
+                            Text("Lights")
+                                .font(AxisTokens.uiFont(18, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                        Text("Check live")
+                            .font(AxisTokens.uiFont(13))
+                            .foregroundStyle(.white.opacity(0.65))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(AxisTokens.charcoal)
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                }
+                .buttonStyle(.axisPress)
+
+                Button {
+                    themes.tapSound()
+                    store.checkAll()
+                } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .font(.system(size: 18, weight: .medium))
+                                .foregroundStyle(AxisTokens.indigo)
+                            Text("Radar")
+                                .font(AxisTokens.uiFont(18, weight: .bold))
+                                .foregroundStyle(theme.text)
+                        }
+                        Text("Ward Radar")
+                            .font(AxisTokens.uiFont(13))
+                            .foregroundStyle(theme.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .panelCard(theme)
+                }
+                .buttonStyle(.axisPress)
+            }
+            .frame(width: 132)
         }
     }
 
@@ -85,171 +176,133 @@ struct HomeView: View {
             editingNextMove = true
         } label: {
             HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Next Move")
-                        .font(AxisTokens.uiFont(15, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("NEXT MOVE")
+                        .font(AxisTokens.uiFont(12, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(.white.opacity(0.8))
                     Text(store.nextMove)
-                        .font(AxisTokens.serifFont(19, weight: .semibold))
+                        .font(AxisTokens.uiFont(20, weight: .bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer()
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(AxisTokens.blue)
-            .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
         }
         .buttonStyle(.axisPress)
         .accessibilityLabel("Next move: \(store.nextMove). Tap to edit.")
     }
 
-    var numbers: some View {
-        HStack(alignment: .top, spacing: 0) {
-            numberBlock(value: "\(store.pushupsToday)", label: "Pushups Today")
-            Rectangle().fill(theme.line).frame(width: 1, height: 64)
-            numberBlock(value: "\(onlineCount)/\(store.devices.count)", label: "Devices Online")
-            Rectangle().fill(theme.line).frame(width: 1, height: 64)
-            numberBlock(value: "\(store.pushupGoal)", label: "Daily Goal")
+    var statCards: some View {
+        HStack(spacing: 12) {
+            statCard(value: "\(store.pushupsToday)", label: "Pushups today")
+            statCard(value: "\(store.pushupGoal)", label: "Daily goal")
+            statCard(value: "Hub", label: "Confirmed")
         }
     }
 
-    func numberBlock(value: String, label: String) -> some View {
+    func statCard(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)
-                .font(AxisTokens.uiFont(34, weight: .semibold))
+                .font(AxisTokens.uiFont(30, weight: .bold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.text)
                 .contentTransition(.numericText())
             Text(label)
-                .font(AxisTokens.uiFont(13, weight: .medium))
+                .font(AxisTokens.uiFont(13))
                 .foregroundStyle(theme.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, label == "Pushups Today" ? 0 : 14)
-    }
-
-    var miniPCState: String {
-        guard let pc = store.devices.first(where: { $0.name == "Mini PC" }) else { return "Not checked" }
-        return store.state(for: pc).label
-    }
-
-    // Info only, real labels: last confirmed light setting, live Mini PC probe.
-    var lightsRadar: some View {
-        HStack(alignment: .top, spacing: AxisTokens.space12) {
-            infoCard(icon: "lightbulb.fill", title: "Lights",
-                     detail: "Ambient Paused",
-                     mono: "Brightness 55",
-                     swatch: AxisTokens.deepRed)
-            infoCard(icon: "dot.radiowaves.left.and.right", title: "Radar",
-                     detail: "Ward Radar",
-                     mono: "Mini PC: \(miniPCState)",
-                     swatch: theme.accent)
-        }
-    }
-
-    func infoCard(icon: String, title: String, detail: String, mono: String, swatch: Color) -> some View {
-        VStack(alignment: .leading, spacing: AxisTokens.space8) {
-            HStack(spacing: AxisTokens.space8) {
-                Circle().fill(swatch).frame(width: 8, height: 8)
-                Image(systemName: icon)
-                    .font(AxisTokens.uiFont(14, weight: .medium))
-                    .foregroundStyle(theme.text)
-                Text(title)
-                    .font(AxisTokens.uiFont(15, weight: .semibold))
-                    .foregroundStyle(theme.text)
-            }
-            Text(detail)
-                .font(AxisTokens.uiFont(12))
-                .foregroundStyle(theme.secondary)
-            Text(mono)
-                .font(AxisTokens.monoFont(11))
-                .foregroundStyle(theme.secondary)
-            Button("Check Live") {
-                themes.tapSound()
-                store.checkAll()
-            }
-            .font(AxisTokens.uiFont(12, weight: .semibold))
-            .foregroundStyle(theme.accent)
-            .buttonStyle(.axisPress)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AxisTokens.space16)
+        .padding(16)
         .panelCard(theme)
     }
 
-    var deviceSpine: some View {
+    // Mockup order and subtitles, honest live status on the right.
+    var homeDevices: [(String, String, String)] {
+        [
+            ("Mini PC", "desktopcomputer", "Hub + Ollama"),
+            ("iPhone", "iphone", "This phone"),
+            ("TV", "tv", "Vizio"),
+            ("A16", "square.grid.2x2.fill", "Kayden Home"),
+        ]
+    }
+
+    var devicesCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Devices")
-                    .font(AxisTokens.uiFont(20, weight: .bold))
+                    .font(AxisTokens.uiFont(22, weight: .bold))
                     .foregroundStyle(theme.text)
                 Spacer()
-                Button("Check All") {
+                Button("Check all") {
                     themes.tapSound()
                     store.checkAll()
                 }
-                .font(AxisTokens.uiFont(12, weight: .semibold))
-                .foregroundStyle(theme.accent)
+                .font(AxisTokens.uiFont(14, weight: .semibold))
+                .foregroundStyle(AxisTokens.blue)
             }
-            .padding(.bottom, 8)
-            ForEach(store.devices) { device in
-                let state = store.state(for: device)
-                Button {
-                    themes.tapSound()
-                    store.check(device)
-                } label: {
-                    HStack(spacing: 14) {
-                        VStack(spacing: 0) {
-                            Circle().fill(state.color).frame(width: 8, height: 8)
-                            Rectangle().fill(theme.line).frame(width: 1, height: 34)
-                                .opacity(device.id == store.devices.last?.id ? 0 : 1)
+            .padding(.bottom, 12)
+
+            VStack(spacing: 0) {
+                ForEach(Array(homeDevices.enumerated()), id: \.offset) { index, item in
+                    let device = store.devices.first(where: { $0.name == item.0 })
+                    let state = device.map { store.state(for: $0) } ?? .unknown
+                    Button {
+                        themes.tapSound()
+                        if let device { store.check(device) }
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: item.1)
+                                .font(.system(size: 22, weight: .regular))
+                                .foregroundStyle(AxisTokens.blue)
+                                .frame(width: 34)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.0)
+                                    .font(AxisTokens.uiFont(17, weight: .semibold))
+                                    .foregroundStyle(theme.text)
+                                Text(item.2)
+                                    .font(AxisTokens.uiFont(13))
+                                    .foregroundStyle(theme.secondary)
+                            }
+                            Spacer()
+                            Text(state == .unknown ? "Check" : state.label)
+                                .font(AxisTokens.uiFont(14, weight: .medium))
+                                .foregroundStyle(state == .online ? AxisTokens.liveGreen : theme.secondary)
                         }
-                        Image(systemName: device.icon)
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(theme.text)
-                            .frame(width: 24)
-                        Text(device.name)
-                            .font(AxisTokens.uiFont(16, weight: .medium))
-                            .foregroundStyle(theme.text)
-                        Spacer()
-                        Text(state.label)
-                            .font(AxisTokens.uiFont(13, weight: .medium))
-                            .foregroundStyle(state.color)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 13)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 7)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button("Check again", systemImage: "arrow.clockwise") { store.check(device) }
-                    if let host = device.host {
-                        Button("Copy address", systemImage: "doc.on.doc") {
-                            UIPasteboard.general.string = host
-                        }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(item.0), \(state.label). Tap to check.")
+                    if index < homeDevices.count - 1 {
+                        Divider().overlay(theme.line).padding(.leading, 64)
                     }
                 }
-                .accessibilityLabel("\(device.name), \(state.label). Tap to check again.")
             }
+            .panelCard(theme)
         }
     }
 
     var lifeRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            lifeRow(icon: "briefcase.fill", title: "Money and Jobs",
+            lifeRow(icon: "briefcase", title: "Money and Jobs",
                     detail: store.moneyNote.isEmpty ? "No note yet. Add one in Life." : store.moneyNote)
             Divider().overlay(theme.line)
-            lifeRow(icon: "car.fill", title: "Cruze",
+            lifeRow(icon: "car", title: "Cruze",
                     detail: store.cruzeNote.isEmpty ? "No note yet. Add one in Life." : store.cruzeNote)
             Divider().overlay(theme.line)
             HStack(spacing: 14) {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(theme.text)
+                    .foregroundStyle(AxisTokens.blue)
                     .frame(width: 24)
                 Text("Pushups")
                     .font(AxisTokens.uiFont(16, weight: .medium))
@@ -264,7 +317,7 @@ struct HomeView: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(theme.accent)
+                .background(AxisTokens.blue)
                 .clipShape(Capsule())
             }
             .padding(.vertical, 14)
@@ -275,14 +328,14 @@ struct HomeView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(theme.text)
+                .foregroundStyle(AxisTokens.blue)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(AxisTokens.uiFont(16, weight: .medium))
                     .foregroundStyle(theme.text)
                 Text(detail)
-                    .font(AxisTokens.uiFont(12))
+                    .font(AxisTokens.uiFont(13))
                     .foregroundStyle(theme.secondary)
                     .lineLimit(1)
             }
