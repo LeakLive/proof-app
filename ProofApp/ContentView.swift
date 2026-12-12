@@ -85,6 +85,19 @@ struct HomeView: View {
                 .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.text)
             Spacer()
+            if store.hubOnline != true {
+                Button(store.hubCode.isEmpty ? "Add code" : "Retry") {
+                    if store.hubCode.isEmpty {
+                        devicesAnchor = "control"; tab = 1
+                    } else {
+                        store.checkAll()
+                    }
+                }
+                .font(AxisTokens.uiFont(12, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(AxisTokens.blue).clipShape(Capsule())
+            }
             Text(store.updatedText)
                 .font(AxisTokens.uiFont(12))
                 .foregroundStyle(theme.secondary)
