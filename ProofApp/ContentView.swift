@@ -304,7 +304,10 @@ struct HomeView: View {
 
     var statCards: some View {
         HStack(spacing: 12) {
-            statCard(value: "\(store.pushupsToday)", label: "Pushups today")
+            Button { store.pushupsToday += 10; Haptics.tap() } label: {
+                statCard(value: "\(store.pushupsToday)", label: "Pushups · Log +10")
+            }
+            .buttonStyle(.axisPress)
             statCard(value: "\(store.pushupGoal)", label: "Daily goal")
             statCard(value: "Hub", label: store.hubOnline == true ? "Online" : store.hubOnline == false ? "No answer" : "Tap Check all")
         }
