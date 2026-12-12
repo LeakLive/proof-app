@@ -88,7 +88,7 @@ struct HomeView: View {
             if store.hubOnline != true {
                 Button(store.hubCode.isEmpty ? "Add code" : "Retry") {
                     if store.hubCode.isEmpty {
-                        devicesAnchor = "control"; tab = 1
+                        devicesAnchor = ""; tab = 1
                     } else {
                         store.checkAll()
                     }
@@ -246,19 +246,18 @@ struct HomeView: View {
                     themes.tapSound()
                     Haptics.select()
                     devicesAnchor = "control"
-                    withAnimation(AxisTokens.spring) { tab = 1 }
-                    store.hubAction("pc_screenshot", label: "PC screenshot")
+                    withAnimation(AxisTokens.spring) { tab = 2 }
                 } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
-                            Image(systemName: "desktopcomputer")
+                            Image(systemName: "sun.max.fill")
                                 .font(.system(size: 18, weight: .medium))
                                 .foregroundStyle(AxisTokens.indigo)
-                            Text("PC")
+                            Text("Brief")
                                 .font(AxisTokens.uiFont(18, weight: .bold))
                                 .foregroundStyle(theme.text)
                         }
-                        Text("Screenshot · Live")
+                        Text("Today · Ask Axis")
                             .font(AxisTokens.uiFont(13))
                             .foregroundStyle(theme.secondary)
                     }
