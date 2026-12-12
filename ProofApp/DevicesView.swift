@@ -66,6 +66,7 @@ struct DevicesView: View {
                                 Button("Ambient") { store.hubAction("lights_scene", label: "Ambient", params: ["scene": "ambient"]) }
                                 Button("Calm") { store.hubAction("lights_scene", label: "Calm", params: ["scene": "calm"]) }
                                 Button("Focus") { store.hubAction("lights_scene", label: "Focus", params: ["scene": "focus"]) }
+                                Button("Night") { store.hubAction("lights_brightness", label: "Night", params: ["value": 15]) }
                                 Button("Off") { store.hubAction("lights_scene", label: "Off", params: ["scene": "off"]) }
                             }
                             .font(AxisTokens.uiFont(14, weight: .bold)).foregroundStyle(AxisTokens.blue)
