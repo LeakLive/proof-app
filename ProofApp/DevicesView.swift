@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Devices, Clean Ice mockup layout: AXIS header, one white card per
 // device with blue outline icon and status pill, then Lights and Radar
@@ -6,8 +7,10 @@ import SwiftUI
 struct DevicesView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
+    @Binding var anchor: String
     var theme: PanelTheme { themes.theme }
     @State private var brightness: Double = 55
+    @State private var lightsOn = true
 
     var body: some View {
         ZStack {
@@ -16,14 +19,14 @@ struct DevicesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         ScreenHeader(title: "Devices",
-                                     subtitle: "Real checks. No guessed status.",
+                                     subtitle: "Tap any device to check it live.",
                                      theme: theme)
                         ForEach(store.devices) { device in
                             deviceCard(device)
                         }
                         lightsSection.id("lights")
-                        radarSection
-                        control
+                        radarSection.id("radar")
+                        control.id("control")
                         addresses
                         Color.clear.frame(height: 84)
                     }
@@ -32,9 +35,13 @@ struct DevicesView: View {
                 }
                 .refreshable { store.checkAll() }
                 .onAppear {
-                    if AxisAudit.state == 8 {
+                    let target = AxisAudit.state == 8 ? "lights"
+                        : AxisAudit.state == 10 ? "control" : anchor
+                    if !target.isEmpty {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                            proxy.scrollTo("lights", anchor: .top)
+                            withAnimation(AxisTokens.spring) {
+                                proxy.scrollTo(target, anchor: .top)
+                            }
                         }
                     }
                 }
@@ -44,12 +51,12 @@ struct DevicesView: View {
 
     func subtitle(for device: DeviceItem) -> String {
         switch device.name {
-        case "Mini PC": return "Hub + Ollama · check live"
-        case "iPhone": return "This phone · \(store.batteryText.lowercased())"
-        case "TV": return "Vizio · check live"
-        case "A16": return "Kayden Home · check live"
-        case "PS4": return "nexHEN · check live"
-        case "Network": return "Ward HQ · check live"
+        case "Mini PC": return "Hub and Axis Brain"
+        case "iPhone": return store.batteryText
+        case "TV": return "Vizio"
+        case "A16": return "Kayden Home"
+        case "PS4": return "nexHEN"
+        case "Network": return "Ward HQ"
         default: return device.detail
         }
     }
@@ -109,11 +116,11 @@ struct DevicesView: View {
     var lightsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             ScreenHeader(title: "Lights",
-                         subtitle: "Direct control, honest status.",
+                         subtitle: "Real control through your mini PC.",
                          theme: theme)
             Button {
                 themes.tapSound()
-                store.checkAll()
+                store.hubAction("lights_status", label: "Lights")
             } label: {
                 VStack(spacing: 14) {
                     ZStack {
@@ -125,12 +132,13 @@ struct DevicesView: View {
                             .foregroundStyle(Color(red: 1, green: 0.58, blue: 0))
                     }
                     VStack(spacing: 3) {
-                        Text("Check live")
+                        Text(store.lightsConnected == true ? "Connected" : "Check lights")
                             .font(AxisTokens.uiFont(22, weight: .bold))
                             .foregroundStyle(theme.text)
-                        Text("Strip runs through the mini PC · Mini PC: \(miniPCState)")
+                        Text(store.lightsMessage)
                             .font(AxisTokens.uiFont(14))
                             .foregroundStyle(theme.secondary)
+                            .multilineTextAlignment(.center)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -140,36 +148,78 @@ struct DevicesView: View {
             .buttonStyle(.axisPress)
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("BRIGHTNESS")
-                    .font(AxisTokens.uiFont(12, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(theme.secondary)
-                Slider(value: $brightness, in: 0...100, step: 1)
+                HStack {
+                    Text("Brightness")
+                        .font(AxisTokens.uiFont(16, weight: .semibold))
+                        .foregroundStyle(theme.text)
+                    Spacer()
+                    Text("\(Int(brightness))")
+                        .font(AxisTokens.uiFont(16, weight: .semibold))
+                        .foregroundStyle(AxisTokens.blue)
+                        .contentTransition(.numericText())
+                }
+                Slider(value: $brightness, in: 0...100, step: 1) { editing in
+                    if !editing {
+                        lightsOn = brightness > 0
+                        store.hubAction("lights_brightness", label: "Brightness",
+                                        params: ["value": Int(brightness)])
+                    }
+                }
+                .tint(AxisTokens.blue)
+                .onChange(of: brightness) { Haptics.select() }
+                Toggle("Lights on", isOn: $lightsOn)
+                    .font(AxisTokens.uiFont(15))
+                    .foregroundStyle(theme.text)
                     .tint(AxisTokens.blue)
-                    .onChange(of: brightness) { Haptics.select() }
-                Text("Brightness \(Int(brightness)) · drag with haptic ticks. Night cap stays safe.")
-                    .font(AxisTokens.uiFont(14))
-                    .foregroundStyle(theme.secondary)
+                    .onChange(of: lightsOn) { _, on in
+                        store.hubAction("lights_power", label: on ? "Lights on" : "Lights off",
+                                        params: ["on": on])
+                    }
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .panelCard(theme)
 
             HStack(spacing: 10) {
-                sceneChip("Ambient") { brightness = 55 }
-                sceneChip("Calm") { brightness = 35 }
-                sceneChip("Focus") { brightness = 80 }
-                sceneChip("Off") { brightness = 0 }
+                sceneChip("Ambient") {
+                    lightsOn = true
+                    store.hubAction("lights_scene", label: "Ambient",
+                                    params: ["scene": "ambient"])
+                }
+                sceneChip("Calm") {
+                    brightness = 35; lightsOn = true
+                    store.hubAction("lights_scene", label: "Calm",
+                                    params: ["scene": "calm"])
+                }
+                sceneChip("Focus") {
+                    brightness = 80; lightsOn = true
+                    store.hubAction("lights_scene", label: "Focus",
+                                    params: ["scene": "focus"])
+                }
+                sceneChip("Off") {
+                    lightsOn = false
+                    store.hubAction("lights_scene", label: "Off",
+                                    params: ["scene": "off"])
+                }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("SAFETY")
-                    .font(AxisTokens.uiFont(12, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(theme.secondary)
-                Text("Restore after tests. Confirm hub writes.")
-                    .font(AxisTokens.uiFont(16))
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Color")
+                    .font(AxisTokens.uiFont(16, weight: .semibold))
                     .foregroundStyle(theme.text)
+                HStack(spacing: 14) {
+                    colorSwatch("Deep Red", r: 160, g: 2, b: 0)
+                    colorSwatch("Blue", r: 0, g: 90, b: 255)
+                    colorSwatch("Warm", r: 255, g: 180, b: 90)
+                    colorSwatch("White", r: 255, g: 240, b: 220)
+                    Spacer()
+                }
+                if let ambient = store.ambientOn {
+                    Text(ambient ? "Ambient sync is on. It follows the TV picture."
+                                 : "Ambient sync is off.")
+                        .font(AxisTokens.uiFont(14))
+                        .foregroundStyle(theme.secondary)
+                }
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,12 +228,34 @@ struct DevicesView: View {
         .padding(.top, 10)
     }
 
+    func colorSwatch(_ title: String, r: Int, g: Int, b: Int) -> some View {
+        Button {
+            themes.tapSound()
+            Haptics.tap()
+            lightsOn = true
+            store.hubAction("lights_color", label: title,
+                            params: ["r": r, "g": g, "b": b, "label": title])
+        } label: {
+            VStack(spacing: 6) {
+                Circle()
+                    .fill(Color(red: Double(r) / 255, green: Double(g) / 255,
+                                blue: Double(b) / 255))
+                    .frame(width: 40, height: 40)
+                    .overlay(Circle().stroke(theme.line, lineWidth: 1))
+                Text(title)
+                    .font(AxisTokens.uiFont(12, weight: .medium))
+                    .foregroundStyle(theme.secondary)
+            }
+        }
+        .buttonStyle(.axisPress)
+        .accessibilityLabel("Set lights to \(title)")
+    }
+
     func sceneChip(_ title: String, action: @escaping () -> Void) -> some View {
         Button {
             themes.tapSound()
             Haptics.tap()
             action()
-            store.checkAll()
         } label: {
             Text(title)
                 .font(AxisTokens.uiFont(15, weight: .semibold))
@@ -199,11 +271,11 @@ struct DevicesView: View {
     var radarSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             ScreenHeader(title: "Radar",
-                         subtitle: "Ward Radar on the mini PC.",
+                         subtitle: "Who is awake at Ward HQ.",
                          theme: theme)
             Button {
                 themes.tapSound()
-                store.checkAll()
+                store.hubAction("radar_status", label: "Radar")
             } label: {
                 VStack(spacing: 10) {
                     ZStack {
@@ -220,12 +292,13 @@ struct DevicesView: View {
                         .frame(width: 210, height: 210)
                         Circle().fill(AxisTokens.indigo).frame(width: 12, height: 12)
                     }
-                    Text("Check live")
+                    Text("Check radar")
                         .font(AxisTokens.uiFont(22, weight: .bold))
                         .foregroundStyle(theme.text)
-                    Text("Mini PC: \(miniPCState)")
+                    Text(store.radarMessage)
                         .font(AxisTokens.uiFont(14))
                         .foregroundStyle(theme.secondary)
+                        .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 22)
@@ -234,22 +307,21 @@ struct DevicesView: View {
             .buttonStyle(.axisPress)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("PRESENCE")
-                    .font(AxisTokens.uiFont(12, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(theme.secondary)
-                Text("Real check first. List view for accessibility, no fake dots.")
-                    .font(AxisTokens.uiFont(16))
+                Text("Presence")
+                    .font(AxisTokens.uiFont(16, weight: .semibold))
                     .foregroundStyle(theme.text)
+                Text(store.radarMessage)
+                    .font(AxisTokens.uiFont(15))
+                    .foregroundStyle(theme.secondary)
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .panelCard(theme)
 
             HStack(spacing: 10) {
-                sceneChip("Presence") {}
-                sceneChip("Devices") {}
-                sceneChip("History") {}
+                sceneChip("Presence") { store.hubAction("radar_status", label: "Presence") }
+                sceneChip("Devices") { store.checkAll() }
+                sceneChip("Lights") { store.hubAction("lights_status", label: "Lights") }
             }
         }
         .padding(.top, 10)
@@ -261,6 +333,8 @@ struct DevicesView: View {
             Text("Addresses")
                 .font(AxisTokens.uiFont(17, weight: .bold))
                 .foregroundStyle(theme.text)
+            addressField("Mini PC address", text: $store.pcAddress, hint: "10.0.0.65")
+            addressField("TV address", text: $store.tvAddress, hint: "10.0.0.10")
             addressField("A16 address", text: $store.a16Address, hint: "From A16 Wi-Fi settings")
             addressField("PS4 address", text: $store.ps4Address, hint: "From PS4 network settings")
             Text("If every device says No answer, allow Axis in Settings, Privacy, Local Network.")
@@ -292,14 +366,10 @@ extension DevicesView {
     var control: some View {
         @Bindable var store = store
         return VStack(alignment: .leading, spacing: 12) {
-            Text("CONTROL")
-                .font(AxisTokens.uiFont(12, weight: .semibold))
-                .tracking(0.5)
-                .foregroundStyle(theme.secondary)
-            Text("PC status · screenshot · A16 wake")
-                .font(AxisTokens.uiFont(18, weight: .bold))
+            Text("Control")
+                .font(AxisTokens.uiFont(20, weight: .bold))
                 .foregroundStyle(theme.text)
-            Text("TV power · PS4 status, through hub")
+            Text("Real actions through your mini PC.")
                 .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.secondary)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -317,10 +387,19 @@ extension DevicesView {
                 .padding(14)
                 .background(theme.subtle)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
+            if let data = store.hubImageData, let image = UIImage(data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line, lineWidth: 1))
+                    .accessibilityLabel("Latest screenshot from your device")
+            }
             Text("Hub code")
                 .font(AxisTokens.uiFont(14, weight: .medium))
                 .foregroundStyle(theme.text)
             SecureField("Code you set on the hub", text: $store.hubCode)
+                .keyboardType(.numberPad)
                 .font(AxisTokens.uiFont(15))
                 .foregroundStyle(theme.text)
                 .padding(12)

@@ -15,7 +15,7 @@ struct LifeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader(title: "Life",
-                                 subtitle: "Your day, plain and real.",
+                                 subtitle: "One move at a time.",
                                  theme: theme)
                     nextMoveCard
                     statGrid
@@ -111,20 +111,19 @@ struct LifeView: View {
                 .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
         .padding(18)
         .panelCard(theme)
     }
 
     var notesCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("NOTES")
-                .font(AxisTokens.uiFont(12, weight: .semibold))
-                .tracking(0.5)
-                .foregroundStyle(theme.secondary)
-            Text("Notes stay on your phone. Tap to write the next real thing.")
-                .font(AxisTokens.uiFont(17))
+            Text("Notes")
+                .font(AxisTokens.uiFont(17, weight: .bold))
                 .foregroundStyle(theme.text)
+            Text("Saved on your phone. Money, jobs, and Cruze notes are below.")
+                .font(AxisTokens.uiFont(15))
+                .foregroundStyle(theme.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
@@ -159,6 +158,28 @@ struct LifeView: View {
                     .background(AxisTokens.blue.opacity(0.10))
                     .clipShape(Capsule())
                 }
+            }
+            HStack(spacing: 10) {
+                Button("Undo 10") {
+                    themes.tapSound()
+                    store.pushupsToday = max(0, store.pushupsToday - 10)
+                }
+                .font(AxisTokens.uiFont(14, weight: .semibold))
+                .foregroundStyle(theme.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(theme.subtle)
+                .clipShape(Capsule())
+                Button("Reset today") {
+                    themes.tapSound()
+                    store.pushupsToday = 0
+                }
+                .font(AxisTokens.uiFont(14, weight: .semibold))
+                .foregroundStyle(theme.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(theme.subtle)
+                .clipShape(Capsule())
             }
             HStack {
                 Text("Daily goal")

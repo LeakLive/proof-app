@@ -153,7 +153,7 @@ struct PanelTheme {
         switch family {
         case .cleanLight, .lightDense, .axisLayered, .axisBento: return AxisTokens.parchment
         case .lightWarm: return AxisTokens.subtle
-        case .pureBlack, .blackTiles, .blackLines: return AxisTokens.charcoal
+        case .pureBlack, .blackTiles, .blackLines: return AxisTokens.code
         case .frostedGlass: return AxisTokens.code
         }
     }
@@ -186,6 +186,7 @@ final class ThemeStore {
     var accentName: String { didSet { save("accentName", accentName) } }
     var soundsOn: Bool { didSet { UserDefaults.standard.set(soundsOn, forKey: "soundsOn") } }
     var autoTheme: Bool { didSet { UserDefaults.standard.set(autoTheme, forKey: "autoTheme") } }
+    var hapticsOn: Bool { didSet { UserDefaults.standard.set(hapticsOn, forKey: "hapticsOn") } }
 
     init() {
         let d = UserDefaults.standard
@@ -233,7 +234,16 @@ final class ThemeStore {
             d.set(GlassStyle.frosted.rawValue, forKey: "glassStyle")
         }
         soundsOn = d.object(forKey: "soundsOn") as? Bool ?? true
+        hapticsOn = d.object(forKey: "hapticsOn") as? Bool ?? true
         autoTheme = d.bool(forKey: "autoTheme")
+        if !d.bool(forKey: "axisCleanIceV2") {
+            // Real-control build: Clean Ice stays, dark side is Clean Ice dark.
+            d.set(true, forKey: "axisCleanIceV2")
+            d.set(true, forKey: "autoTheme")
+            autoTheme = true
+            accentName = "Blue"
+            d.set("Blue", forKey: "accentName")
+        }
     }
 
     private func save(_ key: String, _ value: String) {
@@ -269,7 +279,7 @@ final class ThemeStore {
         guard autoTheme else { return }
         let hour = Calendar.current.component(.hour, from: Date())
         let wantDark = hour >= 20 || hour < 8
-        if wantDark && !family.isDark { familyRaw = ThemeFamily.pureBlack.rawValue }
+        if wantDark && !family.isDark { familyRaw = ThemeFamily.frostedGlass.rawValue }
         if !wantDark && family.isDark { familyRaw = ThemeFamily.cleanLight.rawValue }
     }
     func reset() {
@@ -347,7 +357,8 @@ struct AxisLine: View {
 // Native iPhone feel: real haptics, the way Apple apps respond to touch.
 import UIKit
 enum Haptics {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func select() { UISelectionFeedbackGenerator().selectionChanged() }
+    static var on: Bool { UserDefaults.standard.object(forKey: "hapticsOn") as? Bool ?? true }
+    static func tap() { if on { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
+    static func success() { if on { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
+    static func select() { if on { UISelectionFeedbackGenerator().selectionChanged() } }
 }

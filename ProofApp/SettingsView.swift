@@ -38,28 +38,28 @@ struct SettingsView: View {
 
     var groupedCard: some View {
         VStack(spacing: 0) {
-            settingRow("Look", "Clean Ice · light and dark auto")
+            settingRow("Look", themes.familyRaw)
             if openSection == "Look" { lookControls }
             divider
-            settingRow("Accent", "System blue · indigo for AI")
+            settingRow("Accent", themes.accentName)
             if openSection == "Accent" {
                 chipRow(options: accents, selected: themes.accentName) { themes.accentName = $0 }
                     .padding(.horizontal, 18).padding(.bottom, 16)
             }
             divider
-            settingRow("Glass", "Frosted dock and composer")
+            settingRow("Glass", themes.glassRaw)
             if openSection == "Glass" {
                 chipRow(options: GlassStyle.allCases.map { $0.rawValue }, selected: themes.glassRaw) { themes.glassRaw = $0 }
                     .padding(.horizontal, 18).padding(.bottom, 16)
             }
             divider
-            settingRow("Motion", "Springs · haptics on")
+            settingRow("Motion", themes.hapticsOn ? "Haptics on" : "Haptics off")
             if openSection == "Motion" { motionControls }
             divider
-            settingRow("AI", "Axis Brain · local first")
+            settingRow("AI", store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel)
             if openSection == "AI" { aiControls }
             divider
-            settingRow("Privacy", "Local first · cloud only if you tap")
+            settingRow("Privacy", "Local first")
             if openSection == "Privacy" {
                 Text("Axis Brain runs on your mini PC. Nothing leaves home unless you tap a cloud action.")
                     .font(AxisTokens.uiFont(14))
@@ -68,7 +68,24 @@ struct SettingsView: View {
                     .padding(.horizontal, 18).padding(.bottom, 16)
             }
             divider
-            settingRow("Access", "Text size · VoiceOver · contrast")
+            settingRow("Hub", store.hubOnline == true ? "Online" : "Not checked")
+            if openSection == "Hub" {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(store.hubResult)
+                        .font(AxisTokens.uiFont(14))
+                        .foregroundStyle(theme.secondary)
+                    Button("Check hub") {
+                        themes.tapSound()
+                        store.hubAction("pc_status", label: "PC status")
+                    }
+                    .font(AxisTokens.uiFont(15, weight: .semibold))
+                    .foregroundStyle(AxisTokens.blue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18).padding(.bottom, 16)
+            }
+            divider
+            settingRow("Access", "Text size and VoiceOver")
             if openSection == "Access" {
                 Text("Axis follows your iPhone text size, VoiceOver, and contrast settings.")
                     .font(AxisTokens.uiFont(14))
@@ -156,6 +173,10 @@ struct SettingsView: View {
                 .font(AxisTokens.uiFont(15))
                 .foregroundStyle(theme.text)
                 .tint(AxisTokens.blue)
+            Toggle("Haptics", isOn: $themes.hapticsOn)
+                .font(AxisTokens.uiFont(15))
+                .foregroundStyle(theme.text)
+                .tint(AxisTokens.blue)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 16)
@@ -191,11 +212,7 @@ struct SettingsView: View {
 
     var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("ABOUT")
-                .font(AxisTokens.uiFont(12, weight: .semibold))
-                .tracking(0.5)
-                .foregroundStyle(theme.secondary)
-            Text("Axis · simply Axis")
+            Text("Axis")
                 .font(AxisTokens.uiFont(20, weight: .bold))
                 .foregroundStyle(theme.text)
             Text("Built for Kayden. Real status only.")

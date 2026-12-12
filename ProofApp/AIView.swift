@@ -20,6 +20,7 @@ struct AIView: View {
     @State private var route = "Ready"
     @State private var showModels = false
     @State private var models: [String] = []
+    @State private var streamTask: Task<Void, Never>? = nil
     @Environment(\.colorScheme) var scheme
     var theme: PanelTheme { themes.theme }
     var dark: Bool { scheme == .dark }
@@ -38,6 +39,7 @@ struct AIView: View {
                     Spacer()
                     Button("Clear") {
                         cache.removeAll()
+                        UserDefaults.standard.removeObject(forKey: "axisAnswerCache")
                         route = "Ready"
                         messages = [ChatMessage(role: "assistant", text: "Cleared. Ask me anything.")]
                     }
@@ -49,12 +51,12 @@ struct AIView: View {
 
                 Button { checkConnection() } label: {
                     HStack(spacing: 12) {
-                        Circle().fill(AxisTokens.liveGreen).frame(width: 10, height: 10)
+                        Circle().fill(status == "Connected" ? AxisTokens.liveGreen : theme.secondary.opacity(0.4)).frame(width: 10, height: 10)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Axis Brain · on your mini PC")
                                 .font(AxisTokens.uiFont(16, weight: .semibold))
                                 .foregroundStyle(ink)
-                            Text(status == "Not checked" ? "Local first. Nothing leaves home." : status)
+                            Text(status == "Not checked" ? "Local first. Tap to check connection." : status)
                                 .font(AxisTokens.uiFont(14))
                                 .foregroundStyle(theme.secondary)
                                 .lineLimit(2)
@@ -89,13 +91,18 @@ struct AIView: View {
                                                 UIPasteboard.general.string = message.text
                                             }
                                         }
+                                        .contextMenu {
+                                            Button("Copy", systemImage: "doc.on.doc") {
+                                                UIPasteboard.general.string = message.text
+                                            }
+                                        }
                                     if message.role != "user" { Spacer() }
                                 }
                                 .id(message.id)
                             }
                             if messages.count == 1 && !busy {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    ForEach(["What devices are online?", "What is my next move?", "What is 12 × 8?"], id: \.self) { prompt in
+                                    ForEach(["What devices are online?", "Set lights to calm", "What is my next move?"], id: \.self) { prompt in
                                         Button { input = prompt; send() } label: {
                                             HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)) }
                                                 .foregroundStyle(ink).padding(.horizontal, 20).padding(.vertical, 17)
@@ -113,9 +120,9 @@ struct AIView: View {
                                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
                                             .foregroundStyle(ink)
                                     }
-                                    Text("├─ Route  ").foregroundStyle(theme.secondary) + Text("+ \(route)").foregroundStyle(accent)
-                                    Text("├─ Model  Axis Brain")
-                                    Text("└─ Stream words as they land")
+                                    Text("Route: \(route)")
+                                    Text("Model: Axis Brain")
+                                    Text("Words stream in as they land")
                                 }
                                 .font(.system(size: 12.5, design: .monospaced))
                                 .foregroundStyle(theme.secondary)
@@ -142,9 +149,15 @@ struct AIView: View {
                         .lineLimit(1...4)
                         .padding(.vertical, AxisTokens.space8)
                     Button {
-                        send()
+                        if busy {
+                            streamTask?.cancel()
+                            busy = false
+                            route = "Stopped"
+                        } else {
+                            send()
+                        }
                     } label: {
-                        Image(systemName: "arrow.up")
+                        Image(systemName: busy ? "stop.fill" : "arrow.up")
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(width: 42, height: 42)
@@ -152,7 +165,7 @@ struct AIView: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(.axisPress)
-                    .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(!busy && input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(.leading, 20)
                 .padding(.trailing, 8)
@@ -186,6 +199,10 @@ struct AIView: View {
             }
         }
         .onAppear {
+            if cache.isEmpty,
+               let saved = UserDefaults.standard.dictionary(forKey: "axisAnswerCache") as? [String: String] {
+                cache = saved
+            }
             prewarm()
             if AxisAudit.state == 5 { loadModels(); showModels = true }
             if AxisAudit.state == 7 {
@@ -201,7 +218,7 @@ struct AIView: View {
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 if models.isEmpty {
                     Text("No answer from the PC yet. Check connection first.")
-                        .font(.system(size: 13, design: .monospaced)).foregroundStyle(.secondary)
+                        .font(AxisTokens.uiFont(14)).foregroundStyle(.secondary)
                 }
                 ForEach(models, id: \.self) { name in
                     Button {
@@ -210,7 +227,8 @@ struct AIView: View {
                         prewarm()
                     } label: {
                         HStack {
-                            Text(name).font(.system(size: 14, design: .monospaced)).foregroundStyle(ink)
+                            Text(name == "axis-brain" ? "Axis Brain" : name)
+                                .font(AxisTokens.uiFont(15, weight: .medium)).foregroundStyle(ink)
                             Spacer()
                             if name == store.ollamaModel {
                                 Image(systemName: "checkmark").foregroundStyle(accent)
@@ -309,6 +327,7 @@ struct AIView: View {
             return
         }
         if lower.contains("pushup") {
+            route = "Phone"
             messages.append(ChatMessage(role: "assistant", text: "Pushups today: \(store.pushupsToday) of \(store.pushupGoal)."))
             return
         }
@@ -318,8 +337,31 @@ struct AIView: View {
             return
         }
         if lower.contains("devices") || lower.contains("online") {
+            route = "Phone"
             let online = store.devices.filter { store.state(for: $0) == .online }.map { $0.name }
             messages.append(ChatMessage(role: "assistant", text: online.isEmpty ? "No devices online in the last check. Tap Check all on Home." : "Online: \(online.joined(separator: ", "))."))
+            return
+        }
+        if lower.contains("light") {
+            let scene = lower.contains("calm") ? "calm"
+                : lower.contains("focus") ? "focus"
+                : lower.contains("ambient") ? "ambient"
+                : lower.contains("off") ? "off" : ""
+            if scene.isEmpty {
+                store.hubAction("lights_status", label: "Lights")
+                messages.append(ChatMessage(role: "assistant", text: "Checking the lights through your mini PC. The result shows in Devices, Lights."))
+            } else {
+                store.hubAction("lights_scene", label: scene.capitalized,
+                                params: ["scene": scene])
+                messages.append(ChatMessage(role: "assistant", text: "Sent to your lights: \(scene.capitalized)."))
+            }
+            route = "Hub"
+            return
+        }
+        if lower.contains("radar") || lower.contains("who is awake") {
+            store.hubAction("radar_status", label: "Radar")
+            messages.append(ChatMessage(role: "assistant", text: "Checking radar through your mini PC. The result shows in Devices, Radar."))
+            route = "Hub"
             return
         }
         if lower.contains("next move") {
@@ -350,7 +392,7 @@ struct AIView: View {
         request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
-        Task {
+        streamTask = Task {
             do {
                 let (bytes, _) = try await URLSession.shared.bytes(for: request)
                 var full = ""
@@ -371,7 +413,10 @@ struct AIView: View {
                 let finalText = full
                 await MainActor.run {
                     busy = false
-                    if !finalText.isEmpty { cache[lower] = finalText }
+                    if !finalText.isEmpty {
+                        cache[lower] = finalText
+                        UserDefaults.standard.set(cache, forKey: "axisAnswerCache")
+                    }
                 }
             } catch {
                 await MainActor.run {

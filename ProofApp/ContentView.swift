@@ -7,6 +7,8 @@ import UIKit
 struct HomeView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
+    @Binding var tab: Int
+    @Binding var devicesAnchor: String
     @State private var editingNextMove = false
     @State private var draftNextMove = ""
     var theme: PanelTheme { themes.theme }
@@ -82,46 +84,62 @@ struct HomeView: View {
                     .font(AxisTokens.uiFont(14))
                     .foregroundStyle(theme.secondary)
             }
-            Text(greeting)
-                .font(AxisTokens.uiFont(38, weight: .bold))
-                .tracking(-0.5)
-                .foregroundStyle(theme.text)
-            Text("Kayden")
-                .font(AxisTokens.uiFont(38, weight: .bold))
-                .tracking(-0.5)
-                .foregroundStyle(AxisTokens.blue)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(greeting)
+                    .font(AxisTokens.uiFont(38, weight: .bold))
+                    .tracking(-0.5)
+                    .foregroundStyle(theme.text)
+                Text("Kayden")
+                    .font(AxisTokens.uiFont(38, weight: .bold))
+                    .tracking(-0.5)
+                    .foregroundStyle(AxisTokens.blue)
+            }
         }
+    }
+
+    var pcOnline: Bool {
+        guard let pc = store.devices.first(where: { $0.name == "Mini PC" }) else { return false }
+        return store.state(for: pc) == .online
     }
 
     var bento: some View {
         HStack(alignment: .top, spacing: 12) {
+            Button {
+                themes.tapSound()
+                Haptics.select()
+                withAnimation(AxisTokens.spring) { tab = 2 }
+            } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 7) {
-                    Circle().fill(AxisTokens.liveGreen).frame(width: 9, height: 9)
+                    Circle().fill(pcOnline ? AxisTokens.liveGreen : theme.secondary.opacity(0.4))
+                        .frame(width: 9, height: 9)
                     Text("AXIS BRAIN")
                         .font(AxisTokens.uiFont(12, weight: .semibold))
                         .tracking(0.5)
                         .foregroundStyle(theme.secondary)
                 }
-                Text("Ready on your mini PC")
+                Text(pcOnline ? "Ready on your mini PC" : "Tap to ask Axis")
                     .font(AxisTokens.uiFont(26, weight: .bold))
                     .tracking(-0.3)
                     .foregroundStyle(theme.text)
-                Text("Warm answer 1.13s")
+                Text(pcOnline ? "Local and private" : "Checks your mini PC live")
                     .font(AxisTokens.uiFont(15, weight: .semibold))
                     .foregroundStyle(AxisTokens.blue)
-                Text("Local · private · ~986 MB")
-                    .font(AxisTokens.uiFont(13))
-                    .foregroundStyle(theme.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
             .panelCard(theme)
+            }
+            .buttonStyle(.axisPress)
+            .accessibilityLabel("Axis Brain. Tap to open AI.")
 
             VStack(spacing: 12) {
                 Button {
                     themes.tapSound()
-                    store.checkAll()
+                    Haptics.select()
+                    devicesAnchor = "lights"
+                    withAnimation(AxisTokens.spring) { tab = 1 }
+                    store.hubAction("lights_status", label: "Lights")
                 } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
@@ -132,7 +150,7 @@ struct HomeView: View {
                                 .font(AxisTokens.uiFont(18, weight: .bold))
                                 .foregroundStyle(.white)
                         }
-                        Text("Check live")
+                        Text(store.lightsConnected == true ? "Connected" : "Tap to control")
                             .font(AxisTokens.uiFont(13))
                             .foregroundStyle(.white.opacity(0.65))
                     }
@@ -145,7 +163,10 @@ struct HomeView: View {
 
                 Button {
                     themes.tapSound()
-                    store.checkAll()
+                    Haptics.select()
+                    devicesAnchor = "radar"
+                    withAnimation(AxisTokens.spring) { tab = 1 }
+                    store.hubAction("radar_status", label: "Radar")
                 } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
@@ -204,7 +225,7 @@ struct HomeView: View {
         HStack(spacing: 12) {
             statCard(value: "\(store.pushupsToday)", label: "Pushups today")
             statCard(value: "\(store.pushupGoal)", label: "Daily goal")
-            statCard(value: "Hub", label: "Confirmed")
+            statCard(value: "Hub", label: store.hubOnline == true ? "Online" : store.hubOnline == false ? "No answer" : "Tap Check all")
         }
     }
 
@@ -218,8 +239,10 @@ struct HomeView: View {
             Text(label)
                 .font(AxisTokens.uiFont(13))
                 .foregroundStyle(theme.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(16)
         .panelCard(theme)
     }
@@ -325,6 +348,10 @@ struct HomeView: View {
     }
 
     func lifeRow(icon: String, title: String, detail: String) -> some View {
+        Button {
+            themes.tapSound()
+            withAnimation(AxisTokens.spring) { tab = 3 }
+        } label: {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .medium))
@@ -340,7 +367,13 @@ struct HomeView: View {
                     .lineLimit(1)
             }
             Spacer()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(theme.secondary)
         }
         .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

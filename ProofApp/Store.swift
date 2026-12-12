@@ -50,16 +50,22 @@ final class PanelStore {
     var checks: [String: CheckState] = [:]
     var lastChecked: Date?
     var hubCode: String { didSet { save("hubCode", hubCode) } }
-    var hubResult: String = "Hub Not checked Yet"
+    var hubResult: String = "Not checked yet"
     var hubBusy = false
+    var hubOnline: Bool? = nil
+    var hubImageData: Data? = nil
+    var lightsMessage: String = "Tap to check the strip."
+    var radarMessage: String = "Tap to check who is awake."
+    var lightsConnected: Bool? = nil
+    var ambientOn: Bool? = nil
     var availableModels: [String] = []
 
     init() {
         let d = UserDefaults.standard
-        pcAddress = d.string(forKey: "pcAddress") ?? "10.0.0.65"
-        tvAddress = d.string(forKey: "tvAddress") ?? "10.0.0.10"
-        a16Address = d.string(forKey: "a16Address") ?? "10.0.0.89"
-        ps4Address = d.string(forKey: "ps4Address") ?? "10.0.0.160"
+        pcAddress = Self.saved(d, "pcAddress", "10.0.0.65")
+        tvAddress = Self.saved(d, "tvAddress", "10.0.0.10")
+        a16Address = Self.saved(d, "a16Address", "10.0.0.89")
+        ps4Address = Self.saved(d, "ps4Address", "10.0.0.160")
         ollamaModel = d.string(forKey: "ollamaModel") ?? "axis-brain"
         nextMove = d.string(forKey: "nextMove") ?? "Tap to set your next move"
         moneyNote = d.string(forKey: "moneyNote") ?? ""
@@ -76,6 +82,12 @@ final class PanelStore {
         rollPushupDay()
     }
 
+    // A saved empty address must never hide a device forever.
+    private static func saved(_ d: UserDefaults, _ key: String, _ fallback: String) -> String {
+        let value = d.string(forKey: key) ?? ""
+        return value.isEmpty ? fallback : value
+    }
+
     private func save(_ key: String, _ value: String) {
         UserDefaults.standard.set(value, forKey: key)
     }
@@ -87,7 +99,7 @@ final class PanelStore {
             DeviceItem(name: "iPhone", icon: "iphone", detail: batteryText, host: nil, port: nil),
             DeviceItem(name: "PS4", icon: "gamecontroller", detail: ps4Address.isEmpty ? "nexHEN, add address in Devices" : "nexHEN", host: ps4Address.isEmpty ? nil : ps4Address, port: 2121),
             DeviceItem(name: "TV", icon: "tv", detail: "CleanFrame", host: tvAddress, port: 80),
-            DeviceItem(name: "Network", icon: "wifi", detail: "Ward HQ", host: pcAddress, port: 445),
+            DeviceItem(name: "Network", icon: "wifi", detail: "Ward HQ", host: "10.0.0.1", port: 80),
         ]
     }
 
@@ -173,6 +185,7 @@ final class PanelStore {
         for device in devices { check(device) }
         rollPushupDay()
         fetchModels()
+        if !hubCode.isEmpty { hubAction("pc_status", label: "PC status") }
     }
 
     func fetchModels() {
@@ -184,6 +197,7 @@ final class PanelStore {
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let models = json["models"] as? [[String: Any]] else { return }
             let names = models.compactMap { $0["name"] as? String }
+                .sorted { ($0 == "axis-brain" ? 0 : 1, $0) < ($1 == "axis-brain" ? 0 : 1, $1) }
             DispatchQueue.main.async { self?.availableModels = names }
         }.resume()
     }
@@ -216,36 +230,61 @@ final class PanelStore {
 }
 
 extension PanelStore {
-    // Direct input and output: Axis sends one safe action to the hub on the mini PC.
-    // The hub does the work on the real device and answers with what happened.
-    func hubAction(_ action: String, label: String) {
+    // Direct input and output: Axis sends one safe action to the hub on the
+    // mini PC. The hub does the work on the real device and answers with
+    // what happened, plus live fields (lights, radar, screenshot image).
+    func hubAction(_ action: String, label: String, params: [String: Any] = [:]) {
         hubBusy = true
+        if action.hasPrefix("lights") { lightsMessage = "Sending: \(label)..." }
+        if action.hasPrefix("radar") { radarMessage = "Checking radar..." }
         hubResult = "Sending: \(label)..."
         guard let url = URL(string: "http://\(pcAddress):8766/action") else {
             hubBusy = false
+            hubOnline = false
             hubResult = "Bad PC address. Fix it in Devices."
             return
         }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 8
+        request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if !hubCode.isEmpty { request.setValue(hubCode, forHTTPHeaderField: "X-Axis-Code") }
-        request.httpBody = try? JSONSerialization.data(withJSONObject: ["action": action])
+        request.httpBody = try? JSONSerialization.data(
+            withJSONObject: ["action": action, "params": params])
         URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
             DispatchQueue.main.async {
-                self?.hubBusy = false
+                guard let self else { return }
+                self.hubBusy = false
                 if error != nil {
-                    self?.hubResult = "Hub did not answer at \(self?.pcAddress ?? ""):8766. The hub program on your mini PC is not running yet. Elena sets it up with you, then these buttons control your devices for real."
+                    self.hubOnline = false
+                    self.hubResult = "Hub did not answer at \(self.pcAddress):8766. Check the mini PC is on and on the same Wi-Fi."
+                    if action.hasPrefix("lights") { self.lightsMessage = self.hubResult }
+                    if action.hasPrefix("radar") { self.radarMessage = self.hubResult }
                     return
                 }
-                if let data = data,
-                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let message = json["message"] as? String {
-                    self?.hubResult = message
-                } else {
-                    self?.hubResult = "Hub answered. \(label) sent."
+                guard let data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let message = json["message"] as? String else {
+                    self.hubResult = "Hub answered. \(label) sent."
+                    return
                 }
+                self.hubOnline = !message.hasPrefix("Wrong hub code")
+                self.hubResult = message
+                if action.hasPrefix("lights") {
+                    self.lightsMessage = message
+                    if let connected = json["lights_connected"] as? Bool {
+                        self.lightsConnected = connected
+                    }
+                    if let ambient = json["ambient_on"] as? Bool {
+                        self.ambientOn = ambient
+                    }
+                }
+                if action.hasPrefix("radar") { self.radarMessage = message }
+                if let encoded = json["image_jpeg_base64"] as? String,
+                   let imageData = Data(base64Encoded: encoded) {
+                    self.hubImageData = imageData
+                }
+                Haptics.success()
             }
         }.resume()
     }

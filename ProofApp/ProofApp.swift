@@ -19,17 +19,19 @@ struct ProofApp: App {
 // LiquidGlassKit pattern, with a spring selected pill that slides between tabs.
 // Builder audit route (permanent): -axisTab 0-4 tabs, 5 model sheet,
 // 6 next-move sheet, 7 AI thinking/code state, 8 devices scrolled to
-// Lights/Radar, 9 settings lower sections. Audit states seed local sample
+// Lights/Radar, 9 settings lower sections, 10 devices Control section.
+// Audit states seed local sample
 // content only in simulator capture, never fake live status in normal use.
 enum AxisAudit {
     static var state: Int { UserDefaults.standard.integer(forKey: "axisTab") }
-    static var tab: Int { [0,1,2,3,4,2,0,2,1,4][min(max(state,0),9)] }
+    static var tab: Int { [0,1,2,3,4,2,0,2,1,4,1][min(max(state,0),10)] }
 }
 
 struct RootView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @State private var tab = 0
+    @State private var devicesAnchor = ""
 
     let tabs: [(String, String)] = [
         ("Home", "house"),
@@ -43,8 +45,8 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
-                case 0: HomeView()
-                case 1: DevicesView()
+                case 0: HomeView(tab: $tab, devicesAnchor: $devicesAnchor)
+                case 1: DevicesView(anchor: $devicesAnchor)
                 case 2: AIView()
                 case 3: LifeView()
                 default: SettingsView()
@@ -54,8 +56,8 @@ struct RootView: View {
             .animation(AxisTokens.spring, value: tab)
 
             dock
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 32)
+                .padding(.bottom, 12)
         }
         .onAppear {
             themes.applyAutoIfNeeded()
@@ -79,15 +81,17 @@ struct RootView: View {
                     Haptics.select()
                     withAnimation(AxisTokens.spring) { tab = index }
                 } label: {
-                    VStack(spacing: 5) {
+                    VStack(spacing: 3) {
                         Image(systemName: item.1)
-                            .font(.system(size: 20, weight: .medium))
+                            .font(.system(size: 19, weight: .medium))
                         Circle()
                             .fill(tab == index ? AxisTokens.blue : Color.clear)
                             .frame(width: 5, height: 5)
                     }
                     .foregroundStyle(tab == index ? AxisTokens.blue : themes.theme.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(tab == index ? AxisTokens.blue.opacity(0.10) : Color.clear,
+                                in: Capsule())
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -95,8 +99,8 @@ struct RootView: View {
                 .accessibilityAddTraits(tab == index ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .background(themes.theme.family.isDark ? AxisTokens.elevated : AxisTokens.surface, in: Capsule())
         .overlay(Capsule().stroke(themes.theme.line, lineWidth: 1))
         .shadow(color: AxisTokens.charcoal.opacity(0.08), radius: 12, y: 4)
