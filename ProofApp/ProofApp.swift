@@ -17,6 +17,15 @@ struct ProofApp: App {
 
 // Axis shell: no standard tab bar. A floating glass dock, edited from the
 // LiquidGlassKit pattern, with a spring selected pill that slides between tabs.
+// Builder audit route (permanent): -axisTab 0-4 tabs, 5 model sheet,
+// 6 next-move sheet, 7 AI thinking/code state, 8 devices scrolled to
+// Lights/Radar, 9 settings lower sections. Audit states seed local sample
+// content only in simulator capture, never fake live status in normal use.
+enum AxisAudit {
+    static var state: Int { UserDefaults.standard.integer(forKey: "axisTab") }
+    static var tab: Int { [0,1,2,3,4,2,0,2,1,4][min(max(state,0),9)] }
+}
+
 struct RootView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
@@ -53,8 +62,7 @@ struct RootView: View {
             themes.applyAutoIfNeeded()
             store.checkAll()
             // Simulator screenshots launch with -axisTab N to open a tab directly.
-            let launchTab = UserDefaults.standard.integer(forKey: "axisTab")
-            if (0...4).contains(launchTab) { tab = launchTab }
+            tab = AxisAudit.tab
         }
         .onOpenURL { url in
             // axis://tab/2 opens a tab directly. Lets the simulator screenshot every screen.

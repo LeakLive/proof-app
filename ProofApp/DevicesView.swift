@@ -8,13 +8,14 @@ struct DevicesView: View {
     var body: some View {
         ZStack {
             PanelBackground(theme: theme)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Devices",
                                  subtitle: "Real checks only. Tap a device to check it again.",
                                  theme: theme)
                     timeline
-                    lightsSection
+                    lightsSection.id("lights")
                     radarSection
                     control
                     addresses
@@ -33,9 +34,11 @@ struct DevicesView: View {
                     .buttonStyle(.axisPress)
                 }
                 .padding(16)
-                .padding(.bottom, 84)
+                .padding(.bottom, 140)
             }
             .refreshable { store.checkAll() }
+            .onAppear { if AxisAudit.state == 8 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("lights", anchor: .top) } } }
+            }
         }
     }
 

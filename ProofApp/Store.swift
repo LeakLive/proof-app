@@ -27,9 +27,9 @@ enum CheckState: Equatable {
     }
     var color: Color {
         switch self {
-        case .online: return .green
-        case .checking: return .orange
-        case .offline: return .red
+        case .online: return Color(red: 0.18, green: 0.45, blue: 0.28)
+        case .checking: return AxisTokens.terracotta
+        case .offline: return AxisTokens.deepRed
         case .unknown: return .gray
         }
     }

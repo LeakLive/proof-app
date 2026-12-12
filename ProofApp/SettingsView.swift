@@ -11,6 +11,7 @@ struct SettingsView: View {
         @Bindable var themes = themes
         ZStack {
             PanelBackground(theme: theme)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     ScreenHeader(title: "Settings",
@@ -95,7 +96,10 @@ struct SettingsView: View {
                     }
                 }
                 .padding(16)
-                .padding(.bottom, 84)
+                Color.clear.frame(height: 1).id("settingsEnd")
+                .padding(.bottom, 140)
+            }
+            .onAppear { if AxisAudit.state == 9 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("settingsEnd", anchor: .bottom) } } }
             }
         }
     }
@@ -117,7 +121,7 @@ struct SettingsView: View {
 
     func miniCard(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Circle().fill(Color.green).frame(width: 7, height: 7)
+            Circle().fill(AxisTokens.terracotta).frame(width: 7, height: 7)
             Text(title)
                 .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.text)

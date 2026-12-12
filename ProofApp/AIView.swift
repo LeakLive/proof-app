@@ -72,6 +72,19 @@ struct AIView: View {
                                 }
                                 .id(message.id)
                             }
+                            if messages.count == 1 && !busy {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("TRY").font(AxisTokens.monoFont(11)).foregroundStyle(theme.secondary)
+                                    ForEach(["What devices are online?", "What is my next move?", "What is 12 * 8?"], id: \.self) { prompt in
+                                        Button { input = prompt; send() } label: {
+                                            HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold)) }
+                                                .foregroundStyle(ink).padding(14)
+                                                .background(pillBg).clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
+                                                .overlay(RoundedRectangle(cornerRadius: AxisTokens.cardRadius).stroke(theme.line, lineWidth: 1))
+                                        }.buttonStyle(.axisPress)
+                                    }
+                                }.padding(.top, 18)
+                            }
                             if busy {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack(spacing: 8) {
@@ -153,7 +166,15 @@ struct AIView: View {
                 .padding(.bottom, 96)
             }
         }
-        .onAppear { prewarm() }
+        .onAppear {
+            prewarm()
+            if AxisAudit.state == 5 { loadModels(); showModels = true }
+            if AxisAudit.state == 7 {
+                route = "PC · short"; busy = true; status = "Audit sample"
+                messages = [ChatMessage(role: "user", text: "Audit sample: show the thinking state."),
+                            ChatMessage(role: "assistant", text: "")]
+            }
+        }
         .sheet(isPresented: $showModels) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Model").font(AxisTokens.serifFont(20, weight: .semibold))

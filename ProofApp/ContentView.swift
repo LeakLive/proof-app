@@ -32,13 +32,14 @@ struct HomeView: View {
                     lightsRadar
                     deviceSpine
                     lifeRows
-                    Color.clear.frame(height: 84)
+                    Color.clear.frame(height: 140)
                 }
                 .padding(.horizontal, AxisTokens.space20)
                 .padding(.top, 18)
             }
             .refreshable { store.checkAll() }
         }
+        .onAppear { if AxisAudit.state == 6 { draftNextMove = store.nextMove; editingNextMove = true } }
         .sheet(isPresented: $editingNextMove) {
             NavigationStack {
                 Form {

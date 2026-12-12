@@ -23,7 +23,7 @@ struct LifeView: View {
                              hint: "Oil, coolant, parts, next fix")
                 }
                 .padding(16)
-                .padding(.bottom, 84)
+                .padding(.bottom, 140)
             }
         }
     }
