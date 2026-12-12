@@ -152,6 +152,16 @@ struct AIView: View {
             messages.append(ChatMessage(role: "assistant", text: "Pushups today: \(store.pushupsToday) of \(store.pushupGoal)."))
             return
         }
+        if lower.contains("time") || lower.contains("what day") {
+            let f = DateFormatter(); f.dateStyle = .full; f.timeStyle = .short
+            messages.append(ChatMessage(role: "assistant", text: f.string(from: Date())))
+            return
+        }
+        if lower.contains("devices") || lower.contains("online") {
+            let online = store.devices.filter { store.state(for: $0) == .online }.map { $0.name }
+            messages.append(ChatMessage(role: "assistant", text: online.isEmpty ? "No devices online in the last check. Tap Check all on Home." : "Online: \(online.joined(separator: ", "))."))
+            return
+        }
         if lower.contains("next move") {
             messages.append(ChatMessage(role: "assistant", text: "Next move: \(store.nextMove)"))
             return
