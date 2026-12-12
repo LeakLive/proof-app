@@ -42,7 +42,7 @@ struct SettingsView: View {
             HStack(spacing: 8) {
                 Circle().fill(store.hubOnline == true ? AxisTokens.liveGreen : theme.secondary)
                     .frame(width: 9, height: 9)
-                Text(store.hubOnline == true ? "Hub online" : "Hub not checked")
+                Text(store.hubOnline == true ? "Hub · Verified" : store.hubReason)
                     .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(theme.text)
                 Spacer()
                 Button("Check hub") { store.hubAction("pc_status", label: "PC status") }
@@ -58,8 +58,8 @@ struct SettingsView: View {
                 Text(themes.familyRaw + " · " + themes.glassRaw + " · " + themes.densityRaw)
                     .font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
             }
-            Text("This preview changes the second you tap a setting below.")
-                .font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
+            Text("Connection · Local")
+                .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(theme.secondary)
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
     }
