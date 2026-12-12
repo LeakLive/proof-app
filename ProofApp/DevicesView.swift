@@ -31,6 +31,23 @@ struct DevicesView: View {
                                 .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
                         }
                         .padding(14).panelCard(theme)
+                        if let data = store.hubImageData, let img = UIImage(data: data) {
+                            Button { showScreenshot = true } label: {
+                                HStack(spacing: 14) {
+                                    Image(uiImage: img).resizable().scaledToFill()
+                                        .frame(width: 72, height: 48)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("Last Capture").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
+                                        Text("Tap to open").font(AxisTokens.uiFont(14)).foregroundStyle(theme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").foregroundStyle(theme.secondary)
+                                }
+                                .padding(16).panelCard(theme)
+                            }
+                            .buttonStyle(.axisPress)
+                        }
                         ForEach(store.devices) { device in
                             deviceCard(device)
                         }
