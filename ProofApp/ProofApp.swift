@@ -43,7 +43,7 @@ struct RootView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.spring(duration: 0.35), value: tab)
+            .animation(AxisTokens.spring, value: tab)
 
             dock
                 .padding(.horizontal, 18)
@@ -70,21 +70,21 @@ struct RootView: View {
                 Button {
                     themes.tapSound()
                     Haptics.select()
-                    withAnimation(.spring(duration: 0.4, bounce: 0.18)) { tab = index }
+                    withAnimation(AxisTokens.spring) { tab = index }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: item.1)
                             .font(.system(size: 18, weight: .medium))
                         Text(item.0)
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .font(AxisTokens.uiFont(10, weight: .semibold))
                     }
-                    .foregroundStyle(tab == index ? themes.theme.accent : themes.theme.secondary)
+                    .foregroundStyle(tab == index ? AxisTokens.terracotta : AxisTokens.parchment.opacity(0.62))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background {
                         if tab == index {
                             Capsule()
-                                .fill(themes.theme.accent.opacity(0.14))
+                                .fill(AxisTokens.terracotta.opacity(0.18))
                                 .matchedGeometryEffect(id: "dockPill", in: dockPill)
                         }
                     }
@@ -95,8 +95,8 @@ struct RootView: View {
             }
         }
         .padding(6)
-        .background(.ultraThinMaterial, in: Capsule())
+        .background(themes.theme.family.isDark ? AxisTokens.elevated : AxisTokens.charcoal, in: Capsule())
         .overlay(Capsule().stroke(themes.theme.line, lineWidth: 1))
-        .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
+        .shadow(color: AxisTokens.charcoal.opacity(0.18), radius: 18, y: 8)
     }
 }

@@ -23,11 +23,11 @@ struct AIView: View {
     @Environment(\.colorScheme) var scheme
     var theme: PanelTheme { themes.theme }
     var dark: Bool { scheme == .dark }
-    var canvas: Color { dark ? Color(red: 0.07, green: 0.07, blue: 0.075) : Color(red: 0.976, green: 0.973, blue: 0.965) }
-    var ink: Color { dark ? Color(red: 0.95, green: 0.95, blue: 0.96) : Color(red: 0.12, green: 0.12, blue: 0.11) }
-    var bubble: Color { dark ? Color(red: 0.145, green: 0.145, blue: 0.155) : Color(red: 0.945, green: 0.937, blue: 0.918) }
-    var pillBg: Color { dark ? Color(red: 0.11, green: 0.11, blue: 0.115) : Color.white }
-    var accent: Color { Color(red: 0.85, green: 0.47, blue: 0.34) }
+    var canvas: Color { dark ? AxisTokens.charcoal : AxisTokens.parchment }
+    var ink: Color { dark ? AxisTokens.parchment : AxisTokens.charcoal }
+    var bubble: Color { dark ? AxisTokens.elevated : AxisTokens.subtle }
+    var pillBg: Color { dark ? AxisTokens.elevated : AxisTokens.surface }
+    var accent: Color { theme.accent }
 
     var body: some View {
         ZStack {
@@ -41,10 +41,10 @@ struct AIView: View {
                         route = "Ready"
                         messages = [ChatMessage(role: "assistant", text: "Cleared, cache too. Ask me anything.")]
                     }
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(AxisTokens.uiFont(13, weight: .semibold))
                     .foregroundStyle(theme.secondary)
                     Button("Check connection") { checkConnection() }
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(AxisTokens.uiFont(13, weight: .semibold))
                         .foregroundStyle(theme.accent)
                 }
                 .padding(.horizontal, 16)
@@ -57,12 +57,12 @@ struct AIView: View {
                                 HStack {
                                     if message.role == "user" { Spacer() }
                                     Text(message.text.isEmpty ? "Thinking..." : message.text)
-                                        .font(message.role == "user" ? .system(size: 16) : .system(size: 17, design: .serif))
+                                        .font(message.role == "user" ? AxisTokens.uiFont(16) : AxisTokens.assistantFont)
                                         .foregroundStyle(ink)
                                         .lineSpacing(5)
                                         .padding(message.role == "user" ? 12 : 2)
                                         .background(message.role == "user" ? bubble : Color.clear)
-                                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                                        .clipShape(RoundedRectangle(cornerRadius: AxisTokens.bubbleRadius))
                                         .contextMenu {
                                             Button("Copy", systemImage: "doc.on.doc") {
                                                 UIPasteboard.general.string = message.text
@@ -80,7 +80,7 @@ struct AIView: View {
                                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
                                             .foregroundStyle(ink)
                                     }
-                                    Text("├─ Route  \(route)")
+                                    Text("├─ Route  ").foregroundStyle(theme.secondary) + Text("+ \(route)").foregroundStyle(accent)
                                     Text("├─ Model  \(store.ollamaModel) on mini PC")
                                     Text("└─ Stream words as they land")
                                 }
@@ -89,8 +89,8 @@ struct AIView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(12)
                                 .background(pillBg)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+                                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
+                                .overlay(RoundedRectangle(cornerRadius: AxisTokens.cardRadius).stroke(theme.line, lineWidth: 1))
                             }
                         }
                         .padding(.horizontal, 16)
@@ -102,41 +102,53 @@ struct AIView: View {
                     }
                 }
 
-                HStack {
+                HStack(spacing: AxisTokens.space12) {
                     Button { loadModels(); showModels = true } label: {
                         HStack(spacing: 5) {
                             Text(store.ollamaModel)
                             Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                         }
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
-                        .foregroundStyle(ink)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(pillBg)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+                        .font(AxisTokens.codeFont)
+                        .foregroundStyle(AxisTokens.parchment)
                     }
-                    Spacer()
+                    .buttonStyle(.axisPress)
+                    Rectangle().fill(AxisTokens.parchment.opacity(0.18)).frame(width: 1, height: 16)
                     Text(busy ? "Thinking" : route)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                        .font(AxisTokens.codeFont)
+                        .foregroundStyle(AxisTokens.terracotta)
+                    Spacer()
+                    Text(status)
+                        .font(AxisTokens.monoFont(11))
+                        .foregroundStyle(AxisTokens.parchment.opacity(0.62))
+                        .lineLimit(1)
                 }
+                .padding(.horizontal, AxisTokens.space16)
+                .padding(.vertical, AxisTokens.space12)
+                .background(AxisTokens.code)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
                 .padding(.horizontal, 16)
-                HStack(spacing: 10) {
+                HStack(spacing: AxisTokens.space8) {
                     TextField("Ask Axis...", text: $input, axis: .vertical)
-                        .font(.system(size: 15, design: .rounded))
-                        .foregroundStyle(theme.text)
+                        .font(AxisTokens.uiFont(15))
+                        .foregroundStyle(ink)
                         .lineLimit(1...4)
-                        .padding(12)
-                        .panelCard(theme)
+                        .padding(.vertical, AxisTokens.space8)
                     Button {
                         send()
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 32))
-                            .foregroundStyle(Color(red: 0.85, green: 0.47, blue: 0.34))
+                            .foregroundStyle(accent)
                     }
+                    .buttonStyle(.axisPress)
                     .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                .padding(.horizontal, AxisTokens.space16)
+                .padding(.vertical, AxisTokens.space8)
+                .background(pillBg)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.composerRadius))
+                .overlay(RoundedRectangle(cornerRadius: AxisTokens.composerRadius).stroke(theme.line, lineWidth: 1))
+                .shadow(color: AxisTokens.charcoal.opacity(dark ? 0 : 0.08), radius: 16, y: 6)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 96)
             }
@@ -144,7 +156,7 @@ struct AIView: View {
         .onAppear { prewarm() }
         .sheet(isPresented: $showModels) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Model").font(.system(size: 20, weight: .semibold, design: .serif))
+                Text("Model").font(AxisTokens.serifFont(20, weight: .semibold))
                 Text("Real models on your mini PC. axis-brain is the fast default.")
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 if models.isEmpty {
@@ -166,7 +178,7 @@ struct AIView: View {
                         }
                         .padding(12)
                         .background(bubble)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
                     }
                 }
                 Spacer()

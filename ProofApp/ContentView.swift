@@ -25,15 +25,16 @@ struct HomeView: View {
         ZStack {
             PanelBackground(theme: theme)
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: AxisTokens.space24) {
                     masthead
                     nextMoveBand
                     numbers
+                    lightsRadar
                     deviceSpine
                     lifeRows
                     Color.clear.frame(height: 84)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, AxisTokens.space20)
                 .padding(.top, 18)
             }
             .refreshable { store.checkAll() }
@@ -69,19 +70,19 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("A X I S")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(AxisTokens.monoFont(11, weight: .semibold))
                     .foregroundStyle(theme.secondary)
                 Spacer()
                 Text(Date(), style: .date)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(AxisTokens.monoFont(11))
                     .foregroundStyle(theme.secondary)
             }
             Text(greeting)
-                .font(.system(size: 40, weight: .semibold, design: .rounded))
+                .font(AxisTokens.serifFont(40, weight: .semibold))
                 .tracking(-1)
                 .foregroundStyle(theme.text)
             Text("Kayden")
-                .font(.system(size: 40, weight: .light, design: .rounded))
+                .font(AxisTokens.serifFont(40, weight: .light))
                 .tracking(-1)
                 .foregroundStyle(theme.secondary)
         }
@@ -93,14 +94,14 @@ struct HomeView: View {
             editingNextMove = true
         } label: {
             HStack(spacing: 14) {
-                Rectangle().fill(theme.accent).frame(width: 3)
+                Rectangle().fill(AxisTokens.terracotta).frame(width: 3)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("NEXT MOVE")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(AxisTokens.uiFont(10, weight: .semibold))
                         .tracking(2)
                         .foregroundStyle(.white.opacity(0.7))
                     Text(store.nextMove)
-                        .font(.system(size: 19, weight: .semibold, design: .rounded))
+                        .font(AxisTokens.serifFont(19, weight: .semibold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.leading)
                 }
@@ -111,10 +112,10 @@ struct HomeView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.family.isDark ? Color.white.opacity(0.08) : Color.black)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .background(AxisTokens.charcoal)
+            .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.axisPress)
         .accessibilityLabel("Next move: \(store.nextMove). Tap to edit.")
     }
 
@@ -131,12 +132,12 @@ struct HomeView: View {
     func numberBlock(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(34, weight: .semibold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.accent)
                 .contentTransition(.numericText())
             Text(label)
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(9, weight: .semibold))
                 .tracking(1.5)
                 .foregroundStyle(theme.secondary)
         }
@@ -144,11 +145,60 @@ struct HomeView: View {
         .padding(.leading, label == "PUSHUPS TODAY" ? 0 : 14)
     }
 
+    var miniPCState: String {
+        guard let pc = store.devices.first(where: { $0.name == "Mini PC" }) else { return "Not checked" }
+        return store.state(for: pc).label
+    }
+
+    // Info only, real labels: last confirmed light setting, live Mini PC probe.
+    var lightsRadar: some View {
+        HStack(alignment: .top, spacing: AxisTokens.space12) {
+            infoCard(icon: "lightbulb.fill", title: "Lights",
+                     detail: "Deep red, ambient paused",
+                     mono: "160, 2, 0 · brightness 55",
+                     swatch: AxisTokens.deepRed)
+            infoCard(icon: "dot.radiowaves.left.and.right", title: "Radar",
+                     detail: "Ward Radar on mini PC",
+                     mono: "Mini PC: \(miniPCState)",
+                     swatch: theme.accent)
+        }
+    }
+
+    func infoCard(icon: String, title: String, detail: String, mono: String, swatch: Color) -> some View {
+        VStack(alignment: .leading, spacing: AxisTokens.space8) {
+            HStack(spacing: AxisTokens.space8) {
+                Circle().fill(swatch).frame(width: 8, height: 8)
+                Image(systemName: icon)
+                    .font(AxisTokens.uiFont(14, weight: .medium))
+                    .foregroundStyle(theme.text)
+                Text(title)
+                    .font(AxisTokens.uiFont(15, weight: .semibold))
+                    .foregroundStyle(theme.text)
+            }
+            Text(detail)
+                .font(AxisTokens.uiFont(12))
+                .foregroundStyle(theme.secondary)
+            Text(mono)
+                .font(AxisTokens.monoFont(11))
+                .foregroundStyle(theme.secondary)
+            Button("Check live") {
+                themes.tapSound()
+                store.checkAll()
+            }
+            .font(AxisTokens.uiFont(12, weight: .semibold))
+            .foregroundStyle(theme.accent)
+            .buttonStyle(.axisPress)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(AxisTokens.space16)
+        .panelCard(theme)
+    }
+
     var deviceSpine: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("DEVICES")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(AxisTokens.uiFont(11, weight: .semibold))
                     .tracking(2)
                     .foregroundStyle(theme.secondary)
                 Spacer()
@@ -156,7 +206,7 @@ struct HomeView: View {
                     themes.tapSound()
                     store.checkAll()
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(12, weight: .semibold))
                 .foregroundStyle(theme.accent)
             }
             .padding(.bottom, 8)
@@ -177,11 +227,11 @@ struct HomeView: View {
                             .foregroundStyle(theme.text)
                             .frame(width: 24)
                         Text(device.name)
-                            .font(.system(size: 16, weight: .medium, design: .rounded))
+                            .font(AxisTokens.uiFont(16, weight: .medium))
                             .foregroundStyle(theme.text)
                         Spacer()
                         Text(state.label)
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .font(AxisTokens.uiFont(13, weight: .medium))
                             .foregroundStyle(state.color)
                     }
                     .padding(.vertical, 7)
@@ -215,15 +265,15 @@ struct HomeView: View {
                     .foregroundStyle(theme.text)
                     .frame(width: 24)
                 Text("Pushups")
-                    .font(.system(size: 16, weight: .medium, design: .rounded))
+                    .font(AxisTokens.uiFont(16, weight: .medium))
                     .foregroundStyle(theme.text)
                 Spacer()
                 Button("+10") {
                     themes.tapSound()
                     Haptics.tap()
-                    withAnimation(.spring(duration: 0.35)) { store.pushupsToday += 10 }
+                    withAnimation(AxisTokens.spring) { store.pushupsToday += 10 }
                 }
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(14, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
@@ -242,10 +292,10 @@ struct HomeView: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16, weight: .medium, design: .rounded))
+                    .font(AxisTokens.uiFont(16, weight: .medium))
                     .foregroundStyle(theme.text)
                 Text(detail)
-                    .font(.system(size: 12, design: .rounded))
+                    .font(AxisTokens.uiFont(12))
                     .foregroundStyle(theme.secondary)
                     .lineLimit(1)
             }

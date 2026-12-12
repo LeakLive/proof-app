@@ -9,11 +9,13 @@ struct DevicesView: View {
         ZStack {
             PanelBackground(theme: theme)
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Devices",
                                  subtitle: "Real checks only. Tap a device to check it again.",
                                  theme: theme)
                     timeline
+                    lightsSection
+                    radarSection
                     control
                     addresses
                     Button {
@@ -21,14 +23,14 @@ struct DevicesView: View {
                         store.checkAll()
                     } label: {
                         Label("Check all devices", systemImage: "arrow.clockwise")
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(AxisTokens.uiFont(15, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(15)
                             .background(theme.accent)
-                            .clipShape(RoundedRectangle(cornerRadius: theme.radius))
+                            .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.axisPress)
                 }
                 .padding(16)
                 .padding(.bottom, 84)
@@ -65,7 +67,7 @@ struct DevicesView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .panelCard(theme)
-        .shadow(color: .black.opacity(theme.family.isDark ? 0 : 0.05), radius: 12, y: 5)
+        
     }
 
     func deviceRow(_ device: DeviceItem) -> some View {
@@ -81,20 +83,20 @@ struct DevicesView: View {
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(device.name)
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(AxisTokens.uiFont(16, weight: .semibold))
                         .foregroundStyle(theme.text)
                     Text(device.detail)
-                        .font(.system(size: 12, design: .rounded))
+                        .font(AxisTokens.uiFont(12))
                         .foregroundStyle(theme.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(state.label)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(AxisTokens.uiFont(13, weight: .semibold))
                         .foregroundStyle(state.color)
                     if let when = store.lastChecked {
                         Text(when, style: .time)
-                            .font(.system(size: 11, design: .rounded))
+                            .font(AxisTokens.uiFont(11))
                             .foregroundStyle(theme.secondary)
                     }
                 }
@@ -106,17 +108,93 @@ struct DevicesView: View {
         .accessibilityLabel("\(device.name), \(state.label), \(device.detail). Tap to check again.")
     }
 
+    var miniPCState: String {
+        guard let pc = store.devices.first(where: { $0.name == "Mini PC" }) else { return "Not checked" }
+        return store.state(for: pc).label
+    }
+
+    // Info only: last confirmed setting, no invented live light state.
+    var lightsSection: some View {
+        VStack(alignment: .leading, spacing: AxisTokens.space12) {
+            HStack(spacing: AxisTokens.space8) {
+                Circle().fill(AxisTokens.deepRed).frame(width: 9, height: 9)
+                Text("LIGHTS")
+                    .font(AxisTokens.monoFont(11, weight: .semibold))
+                    .tracking(2)
+                    .foregroundStyle(theme.secondary)
+                Spacer()
+                Text("Ambient paused")
+                    .font(AxisTokens.uiFont(12, weight: .medium))
+                    .foregroundStyle(theme.secondary)
+            }
+            Text("Deep red")
+                .font(AxisTokens.serifFont(20, weight: .semibold))
+                .foregroundStyle(theme.text)
+            Text("160, 2, 0 · brightness 55 · last confirmed")
+                .font(AxisTokens.codeFont)
+                .foregroundStyle(theme.secondary)
+            Text("Axis has no live light probe yet. Check live re-checks the mini PC that runs the strip.")
+                .font(AxisTokens.uiFont(12))
+                .foregroundStyle(theme.secondary)
+            checkLiveRow
+        }
+        .padding(AxisTokens.space16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelCard(theme)
+    }
+
+    var radarSection: some View {
+        VStack(alignment: .leading, spacing: AxisTokens.space12) {
+            HStack(spacing: AxisTokens.space8) {
+                Image(systemName: "dot.radiowaves.left.and.right")
+                    .font(AxisTokens.uiFont(13, weight: .medium))
+                    .foregroundStyle(theme.accent)
+                Text("RADAR")
+                    .font(AxisTokens.monoFont(11, weight: .semibold))
+                    .tracking(2)
+                    .foregroundStyle(theme.secondary)
+            }
+            Text("Ward Radar")
+                .font(AxisTokens.serifFont(20, weight: .semibold))
+                .foregroundStyle(theme.text)
+            Text("Runs on the mini PC. Mini PC: \(miniPCState)")
+                .font(AxisTokens.codeFont)
+                .foregroundStyle(theme.secondary)
+            checkLiveRow
+        }
+        .padding(AxisTokens.space16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelCard(theme)
+    }
+
+    var checkLiveRow: some View {
+        Button {
+            themes.tapSound()
+            store.checkAll()
+        } label: {
+            Label("Check live", systemImage: "arrow.clockwise")
+                .font(AxisTokens.uiFont(13, weight: .semibold))
+                .foregroundStyle(theme.accent)
+                .padding(.horizontal, AxisTokens.space12)
+                .padding(.vertical, AxisTokens.space8)
+                .background(theme.subtle)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(theme.line, lineWidth: 1))
+        }
+        .buttonStyle(.axisPress)
+    }
+
     var addresses: some View {
         @Bindable var store = store
         return VStack(alignment: .leading, spacing: 12) {
             Text("ADDRESSES")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(11, weight: .semibold))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
             addressField("A16 address", text: $store.a16Address, hint: "From A16 Wi-Fi settings")
             addressField("PS4 address", text: $store.ps4Address, hint: "From PS4 network settings")
             Text("Addresses are set from your network: Mini PC 10.0.0.65, A16 10.0.0.89, PS4 10.0.0.160, TV 10.0.0.10, router 10.0.0.1. Each device is checked on every port it really uses. If everything says No answer, iPhone may have blocked local network access: Settings, Privacy, Local Network, turn Axis on.")
-                .font(.system(size: 12, design: .rounded))
+                .font(AxisTokens.uiFont(12))
                 .foregroundStyle(theme.secondary)
         }
         .padding(16)
@@ -126,15 +204,16 @@ struct DevicesView: View {
     func addressField(_ label: String, text: Binding<String>, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(AxisTokens.uiFont(13, weight: .medium))
                 .foregroundStyle(theme.text)
             TextField(hint, text: text)
-                .font(.system(size: 14, design: .rounded))
+                .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.text)
                 .keyboardType(.decimalPad)
                 .padding(11)
-                .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .background(theme.subtle)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: AxisTokens.controlRadius).stroke(theme.line, lineWidth: 1))
         }
     }
 }
@@ -144,11 +223,11 @@ extension DevicesView {
         @Bindable var store = store
         return VStack(alignment: .leading, spacing: 12) {
             Text("CONTROL")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(11, weight: .semibold))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
             Text("Direct input and output through your mini PC hub. Tap an action, the hub does it on the real device and answers here.")
-                .font(.system(size: 12, design: .rounded))
+                .font(AxisTokens.uiFont(12))
                 .foregroundStyle(theme.secondary)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 controlButton("PC status", "desktopcomputer", "pc_status")
@@ -159,21 +238,23 @@ extension DevicesView {
                 controlButton("PS4 status", "gamecontroller", "ps4_status")
             }
             Text(store.hubResult)
-                .font(.system(size: 13, design: .rounded))
-                .foregroundStyle(theme.text)
+                .font(AxisTokens.codeFont)
+                .foregroundStyle(AxisTokens.parchment)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .background(AxisTokens.code)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: AxisTokens.controlRadius).stroke(theme.line, lineWidth: 1))
             Text("Hub code")
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(AxisTokens.uiFont(13, weight: .medium))
                 .foregroundStyle(theme.text)
             SecureField("Code you set on the hub", text: $store.hubCode)
-                .font(.system(size: 14, design: .rounded))
+                .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.text)
                 .padding(11)
-                .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .background(theme.subtle)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: AxisTokens.controlRadius).stroke(theme.line, lineWidth: 1))
         }
         .padding(16)
         .panelCard(theme)
@@ -186,14 +267,15 @@ extension DevicesView {
             store.hubAction(action, label: title)
         } label: {
             Label(title, systemImage: icon)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.text)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(theme.accent.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .background(theme.subtle)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: AxisTokens.controlRadius).stroke(theme.line, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.axisPress)
         .disabled(store.hubBusy)
     }
 }

@@ -3,6 +3,68 @@ import Observation
 import AudioToolbox
 import LiquidGlassKit
 
+// Axis design tokens: the single source of truth for color, radius, spacing,
+// type, and motion. Warm parchment and charcoal surfaces, one terracotta accent,
+// editorial serif for assistant/editorial text, sans for UI, mono for code/status.
+enum AxisTokens {
+    // Color
+    static let parchment = Color(red: 249/255, green: 248/255, blue: 246/255) // #F9F8F6
+    static let surface = Color(red: 1, green: 1, blue: 1) // #FFFFFF
+    static let subtle = Color(red: 241/255, green: 239/255, blue: 234/255) // #F1EFEA
+    static let charcoal = Color(red: 18/255, green: 18/255, blue: 19/255) // #121213
+    static let code = Color(red: 20/255, green: 20/255, blue: 19/255) // #141413
+    static let elevated = Color(red: 28/255, green: 28/255, blue: 30/255) // #1C1C1E
+    static let terracotta = Color(red: 217/255, green: 119/255, blue: 87/255) // #D97757
+    static let deepRed = Color(red: 160/255, green: 2/255, blue: 0) // LED strip red
+    static let hairlineLight = charcoal.opacity(0.08)
+    static let hairlineDark = parchment.opacity(0.12)
+
+    // Radius
+    static let composerRadius: CGFloat = 26
+    static let bubbleRadius: CGFloat = 20
+    static let cardRadius: CGFloat = 16
+    static let controlRadius: CGFloat = 12
+
+    // Spacing, 4pt grid
+    static let space4: CGFloat = 4
+    static let space8: CGFloat = 8
+    static let space12: CGFloat = 12
+    static let space16: CGFloat = 16
+    static let space20: CGFloat = 20
+    static let space24: CGFloat = 24
+    static let space32: CGFloat = 32
+
+    // Type
+    static let assistantFont = Font.system(size: 17, design: .serif)
+    static let codeFont = Font.system(size: 13, design: .monospaced)
+    static func uiFont(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
+    }
+    static func serifFont(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight, design: .serif)
+    }
+    static func monoFont(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight, design: .monospaced)
+    }
+
+    // Motion
+    static var spring: Animation { .spring(response: 0.35, dampingFraction: 0.86) }
+}
+
+// Press feedback used by primary controls: a small settle, never a jump.
+struct AxisPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(AxisTokens.spring, value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == AxisPressStyle {
+    static var axisPress: AxisPressStyle { AxisPressStyle() }
+}
+
 enum ThemeFamily: String, CaseIterable, Identifiable {
     case cleanLight = "Clean Light"
     case lightDense = "Light Dense"
@@ -65,8 +127,8 @@ enum Density: String, CaseIterable, Identifiable {
     case regular = "Regular"
     case roomy = "Roomy"
     var id: String { rawValue }
-    var spacing: CGFloat { self == .compact ? 8 : self == .regular ? 12 : 18 }
-    var pad: CGFloat { self == .compact ? 10 : self == .regular ? 14 : 20 }
+    var spacing: CGFloat { self == .compact ? AxisTokens.space8 : self == .regular ? AxisTokens.space12 : AxisTokens.space20 }
+    var pad: CGFloat { self == .compact ? AxisTokens.space12 : self == .regular ? AxisTokens.space16 : AxisTokens.space20 }
 }
 
 enum CornerStyle: String, CaseIterable, Identifiable {
@@ -74,7 +136,7 @@ enum CornerStyle: String, CaseIterable, Identifiable {
     case soft = "Soft"
     case round = "Round"
     var id: String { rawValue }
-    var radius: CGFloat { self == .sharp ? 8 : self == .soft ? 18 : 28 }
+    var radius: CGFloat { self == .sharp ? 8 : self == .soft ? AxisTokens.cardRadius : 28 }
 }
 
 struct PanelTheme {
@@ -87,26 +149,28 @@ struct PanelTheme {
 
     var bg: Color {
         switch family {
-        case .cleanLight, .lightDense, .axisBento: return Color(red: 0.96, green: 0.97, blue: 0.98)
-        case .axisLayered: return Color(red: 0.94, green: 0.95, blue: 0.97)
-        case .lightWarm: return Color(red: 0.99, green: 0.97, blue: 0.93)
-        case .pureBlack, .blackTiles, .blackLines: return .black
-        case .frostedGlass: return Color(red: 0.10, green: 0.11, blue: 0.13)
+        case .cleanLight, .lightDense, .axisLayered, .axisBento: return AxisTokens.parchment
+        case .lightWarm: return AxisTokens.subtle
+        case .pureBlack, .blackTiles, .blackLines: return AxisTokens.charcoal
+        case .frostedGlass: return AxisTokens.code
         }
     }
     var card: Color {
         switch family {
-        case .cleanLight, .lightDense, .axisBento: return .white.opacity(0.78)
-        case .axisLayered: return .white.opacity(0.55)
-        case .lightWarm: return .white.opacity(0.82)
-        case .pureBlack, .blackTiles: return Color(red: 0.09, green: 0.09, blue: 0.10)
+        case .cleanLight, .lightDense, .lightWarm, .axisLayered: return AxisTokens.surface
+        case .axisBento: return AxisTokens.subtle
+        case .pureBlack, .blackTiles: return AxisTokens.elevated
         case .blackLines: return .clear
-        case .frostedGlass: return .white.opacity(0.14)
+        case .frostedGlass: return AxisTokens.elevated.opacity(0.72)
         }
     }
-    var text: Color { family.isDark ? .white : Color(red: 0.08, green: 0.09, blue: 0.11) }
-    var secondary: Color { family.isDark ? .white.opacity(0.62) : .black.opacity(0.55) }
-    var line: Color { family.isDark ? .white.opacity(0.14) : .black.opacity(0.08) }
+    var subtle: Color { family.isDark ? AxisTokens.elevated : AxisTokens.subtle }
+    var codeBg: Color { AxisTokens.code }
+    var text: Color { family.isDark ? AxisTokens.parchment : AxisTokens.charcoal }
+    var secondary: Color {
+        family.isDark ? AxisTokens.parchment.opacity(0.62) : AxisTokens.charcoal.opacity(0.55)
+    }
+    var line: Color { family.isDark ? AxisTokens.hairlineDark : AxisTokens.hairlineLight }
     var radius: CGFloat { corners.radius }
 }
 
@@ -124,15 +188,24 @@ final class ThemeStore {
     init() {
         let d = UserDefaults.standard
         familyRaw = d.string(forKey: "themeFamily") ?? ThemeFamily.pureBlack.rawValue
-        glassRaw = d.string(forKey: "glassStyle") ?? GlassStyle.frosted.rawValue
+        glassRaw = d.string(forKey: "glassStyle") ?? GlassStyle.solid.rawValue
         tintRaw = d.string(forKey: "tintChoice") ?? TintChoice.none.rawValue
         densityRaw = d.string(forKey: "density") ?? Density.regular.rawValue
         cornersRaw = d.string(forKey: "corners") ?? CornerStyle.soft.rawValue
-        accentName = d.string(forKey: "accentName") ?? "Orange"
+        accentName = d.string(forKey: "accentName") ?? "Terracotta"
         if !d.bool(forKey: "axisDesignV4") {
             d.set(true, forKey: "axisDesignV4")
             familyRaw = ThemeFamily.axisLayered.rawValue
             d.set(ThemeFamily.axisLayered.rawValue, forKey: "themeFamily")
+        }
+        if !d.bool(forKey: "axisClaudeV1") {
+            // One-time design migration: terracotta accent, solid surface cards.
+            // Family and every other choice the user made stay untouched.
+            d.set(true, forKey: "axisClaudeV1")
+            accentName = "Terracotta"
+            d.set("Terracotta", forKey: "accentName")
+            glassRaw = GlassStyle.solid.rawValue
+            d.set(GlassStyle.solid.rawValue, forKey: "glassStyle")
         }
         soundsOn = d.object(forKey: "soundsOn") as? Bool ?? true
         autoTheme = d.bool(forKey: "autoTheme")
@@ -145,18 +218,20 @@ final class ThemeStore {
     var family: ThemeFamily { ThemeFamily(rawValue: familyRaw) ?? .pureBlack }
     var accent: Color {
         switch accentName {
+        case "Terracotta": return AxisTokens.terracotta
+        case "Deep Red": return AxisTokens.deepRed
         case "Pink": return Color(red: 1.0, green: 0.22, blue: 0.37)
         case "Green": return Color(red: 0.20, green: 0.78, blue: 0.35)
         case "Orange": return Color(red: 1.0, green: 0.58, blue: 0.0)
         case "Purple": return Color(red: 0.69, green: 0.32, blue: 0.87)
         case "White": return family.isDark ? .white : .black
-        default: return Color(red: 0.0, green: 0.48, blue: 1.0)
+        default: return AxisTokens.terracotta
         }
     }
     var theme: PanelTheme {
         PanelTheme(
             family: family,
-            glass: GlassStyle(rawValue: glassRaw) ?? .frosted,
+            glass: GlassStyle(rawValue: glassRaw) ?? .solid,
             tint: TintChoice(rawValue: tintRaw) ?? .none,
             density: Density(rawValue: densityRaw) ?? .regular,
             corners: CornerStyle(rawValue: cornersRaw) ?? .soft,
@@ -168,15 +243,15 @@ final class ThemeStore {
         let hour = Calendar.current.component(.hour, from: Date())
         let wantDark = hour >= 20 || hour < 8
         if wantDark && !family.isDark { familyRaw = ThemeFamily.pureBlack.rawValue }
-        if !wantDark && family.isDark { familyRaw = ThemeFamily.cleanLight.rawValue }
+        if !wantDark && family.isDark { familyRaw = ThemeFamily.axisLayered.rawValue }
     }
     func reset() {
-        familyRaw = ThemeFamily.pureBlack.rawValue
-        glassRaw = GlassStyle.frosted.rawValue
+        familyRaw = ThemeFamily.axisLayered.rawValue
+        glassRaw = GlassStyle.solid.rawValue
         tintRaw = TintChoice.none.rawValue
         densityRaw = Density.regular.rawValue
         cornersRaw = CornerStyle.soft.rawValue
-        accentName = "Blue"
+        accentName = "Terracotta"
     }
     func tapSound() {
         guard soundsOn else { return }
@@ -187,27 +262,10 @@ final class ThemeStore {
 struct PanelBackground: View {
     var theme: PanelTheme
     var body: some View {
-        ZStack {
-            theme.bg
-            if theme.family == .frostedGlass || theme.family == .lightWarm || theme.family == .axisLayered || theme.family == .axisBento {
-                if #available(iOS 18.0, *) {
-                    MeshGradient(
-                        width: 3, height: 3,
-                        points: [
-                            [0, 0], [0.5, 0], [1, 0],
-                            [0, 0.5], [0.5, 0.5], [1, 0.5],
-                            [0, 1], [0.5, 1], [1, 1],
-                        ],
-                        colors: [
-                            theme.bg, theme.tint.color.opacity(0.35), theme.bg,
-                            theme.accent.opacity(0.18), theme.bg, theme.tint.color.opacity(0.25),
-                            theme.bg, theme.bg, theme.accent.opacity(0.12),
-                        ]
-                    )
-                    .opacity(0.55)
-                }
-            }
-        }
+        LinearGradient(
+            colors: [theme.bg, theme.family.isDark ? AxisTokens.code : AxisTokens.subtle.opacity(0.55)],
+            startPoint: .top, endPoint: .bottom
+        )
         .ignoresSafeArea()
     }
 }
@@ -233,11 +291,13 @@ struct CardBackground: ViewModifier {
                     RoundedRectangle(cornerRadius: theme.radius)
                         .fill(theme.card)
                         .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
+                        .shadow(color: AxisTokens.charcoal.opacity(theme.family.isDark ? 0 : 0.06),
+                                radius: 12, y: 4)
                 }
             }
         }
-        .animation(.spring(duration: 0.35), value: theme.family)
-        .animation(.spring(duration: 0.35), value: theme.glass)
+        .animation(AxisTokens.spring, value: theme.family)
+        .animation(AxisTokens.spring, value: theme.glass)
     }
 }
 
@@ -251,17 +311,18 @@ struct ScreenHeader: View {
     let subtitle: String
     let theme: PanelTheme
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: AxisTokens.space4) {
+            Rectangle().fill(theme.accent).frame(width: 24, height: 2)
             Text("AXIS")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(AxisTokens.monoFont(11, weight: .semibold))
                 .tracking(3)
                 .foregroundStyle(theme.secondary)
             Text(title)
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
+                .font(AxisTokens.serifFont(32, weight: .semibold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.text)
             Text(subtitle)
-                .font(.system(size: 13, design: .rounded))
+                .font(AxisTokens.uiFont(13))
                 .foregroundStyle(theme.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

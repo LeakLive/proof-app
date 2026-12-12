@@ -9,7 +9,7 @@ struct LifeView: View {
         ZStack {
             PanelBackground(theme: theme)
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Life",
                                  subtitle: "Body, money, Cruze, and the next move.",
                                  theme: theme)
@@ -32,16 +32,16 @@ struct LifeView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text("\(store.pushupsToday)")
-                    .font(.system(size: 56, weight: .semibold, design: .rounded))
+                    .font(AxisTokens.serifFont(56, weight: .semibold))
                     .tracking(-1)
                     .foregroundStyle(theme.text)
                     .contentTransition(.numericText())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("pushups today")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .font(AxisTokens.uiFont(14, weight: .medium))
                         .foregroundStyle(theme.text)
                     Text("Goal \(store.pushupGoal)")
-                        .font(.system(size: 12, design: .rounded))
+                        .font(AxisTokens.uiFont(12))
                         .foregroundStyle(theme.secondary)
                 }
                 Spacer()
@@ -54,37 +54,38 @@ struct LifeView: View {
                 }
             }
             .frame(height: 6)
-            .animation(.spring(duration: 0.5), value: store.pushupsToday)
+            .animation(AxisTokens.spring, value: store.pushupsToday)
             HStack(spacing: 10) {
                 ForEach([1, 5, 10, 25], id: \.self) { amount in
                     Button("+\(amount)") {
                         themes.tapSound()
                         store.pushupsToday += amount
                     }
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(AxisTokens.uiFont(14, weight: .semibold))
                     .foregroundStyle(theme.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(theme.accent.opacity(0.12))
+                    .background(theme.subtle)
                     .clipShape(Capsule())
+                    .overlay(Capsule().stroke(theme.line, lineWidth: 1))
                 }
             }
             HStack {
                 Text("Daily goal")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AxisTokens.uiFont(13))
                     .foregroundStyle(theme.secondary)
                 Spacer()
                 Stepper("\(store.pushupGoal)", value: Binding(
                     get: { store.pushupGoal },
                     set: { store.pushupGoal = $0 }), in: 10...300, step: 10)
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AxisTokens.uiFont(13))
                     .foregroundStyle(theme.text)
                     .fixedSize()
             }
         }
         .padding(18)
         .panelCard(theme)
-        .shadow(color: .black.opacity(theme.family.isDark ? 0 : 0.05), radius: 12, y: 5)
+        
     }
 
     var weekBars: some View {
@@ -93,25 +94,25 @@ struct LifeView: View {
         let peak = max(days.map(\.count).max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 12) {
             Text("LAST 7 DAYS")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(11, weight: .semibold))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
             if history.isEmpty {
                 Text("Your week builds here as you log pushups.")
-                    .font(.system(size: 12, design: .rounded))
+                    .font(AxisTokens.uiFont(12))
                     .foregroundStyle(theme.secondary)
             }
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     VStack(spacing: 6) {
                         Text("\(day.count)")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(AxisTokens.uiFont(11, weight: .medium))
                             .foregroundStyle(theme.secondary)
                         RoundedRectangle(cornerRadius: 5)
                             .fill(day.count > 0 ? theme.accent : theme.line)
                             .frame(height: max(6, 64 * Double(day.count) / Double(peak)))
                         Text(day.label)
-                            .font(.system(size: 11, design: .rounded))
+                            .font(AxisTokens.uiFont(11))
                             .foregroundStyle(theme.secondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -126,15 +127,16 @@ struct LifeView: View {
     func noteCard(icon: String, title: String, text: Binding<String>, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: icon)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(AxisTokens.uiFont(15, weight: .semibold))
                 .foregroundStyle(theme.text)
             TextField(hint, text: text, axis: .vertical)
-                .font(.system(size: 14, design: .rounded))
+                .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.text)
                 .lineLimit(2...4)
                 .padding(11)
-                .background(theme.family.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .background(theme.subtle)
+                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: AxisTokens.controlRadius).stroke(theme.line, lineWidth: 1))
         }
         .padding(16)
         .panelCard(theme)
