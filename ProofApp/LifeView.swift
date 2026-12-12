@@ -7,6 +7,8 @@ struct LifeView: View {
     @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
     @State private var editingNextMove = false
+    @State private var focusOn = false
+    @State private var focusStart: Date?
     @State private var draftNextMove = ""
 
     var body: some View {
@@ -18,6 +20,25 @@ struct LifeView: View {
                                  subtitle: "One move at a time.",
                                  theme: theme)
                     nextMoveCard
+                    Button {
+                        focusOn.toggle()
+                        focusStart = focusOn ? Date() : nil
+                        Haptics.tap()
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Focus").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
+                                Text(focusOn ? "On · Tap to stop" : "Ready · Tap to start")
+                                    .font(AxisTokens.uiFont(14)).foregroundStyle(theme.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: focusOn ? "pause.fill" : "play.fill")
+                                .foregroundStyle(.white).padding(12)
+                                .background(AxisTokens.blue).clipShape(Circle())
+                        }
+                        .padding(18).panelCard(theme)
+                    }
+                    .buttonStyle(.axisPress)
                     statGrid
                     pushupControls
                     notesCard
