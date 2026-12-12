@@ -11,6 +11,7 @@ struct DevicesView: View {
     var theme: PanelTheme { themes.theme }
     @AppStorage("lightsBrightness") private var brightness: Double = 55
     @AppStorage("lightsOn") private var lightsOn = true
+    @State private var showScreenshot = false
 
     var body: some View {
         ZStack {
@@ -397,12 +398,40 @@ extension DevicesView {
                 .background(theme.subtle)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             if let data = store.hubImageData, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line, lineWidth: 1))
-                    .accessibilityLabel("Latest screenshot from your device")
+                Button { showScreenshot = true } label: {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line, lineWidth: 1))
+                }
+                .buttonStyle(.axisPress)
+                .accessibilityLabel("Latest screenshot. Tap to view full screen.")
+                .sheet(isPresented: $showScreenshot) {
+                    NavigationStack {
+                        VStack(spacing: 14) {
+                            Image(uiImage: image).resizable().scaledToFit()
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                            Text(store.hubResult).font(AxisTokens.uiFont(14))
+                                .foregroundStyle(theme.secondary)
+                            Button(store.hubBusy ? "Refreshing..." : "Refresh screenshot") {
+                                store.hubAction("pc_screenshot", label: "PC screenshot")
+                            }
+                            .font(AxisTokens.uiFont(15, weight: .bold))
+                            .foregroundStyle(AxisTokens.blue)
+                            .disabled(store.hubBusy)
+                            Spacer()
+                        }
+                        .padding(20)
+                        .navigationTitle("PC screenshot")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showScreenshot = false }
+                            }
+                        }
+                    }
+                }
             }
             Text("Hub code")
                 .font(AxisTokens.uiFont(14, weight: .medium))
