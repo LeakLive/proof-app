@@ -147,7 +147,7 @@ struct AIView: View {
                         Button("Go") { send() }
                         Button("Copy Block") { UIPasteboard.general.string = messages.last?.text }
                         Button("Next Step") { input = "What is my next move?"; send() }
-                        Button("Pinned Notes") { input = store.notes.isEmpty ? "No pinned notes yet" : store.notes; }
+                        Button("Pinned Notes") { input = "Show my pinned notes"; send() }
                         Button("Tidy Checklist") { input = "Make a tidy checklist for today"; send() }
                         Button("Favorite Rules") { input = "Use my favorite rules"; }
                     }
