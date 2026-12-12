@@ -436,7 +436,11 @@ extension DevicesView {
                 Text(title)
                     .font(AxisTokens.uiFont(15, weight: .bold))
                     .foregroundStyle(theme.text)
-                Text(store.hubBusy ? "Working..." : "Tap to run live")
+                if action == "pc_screenshot", let data = store.hubImageData, let img = UIImage(data: data) {
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(height: 54).clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                Text(store.hubBusy ? "Working..." : action == "pc_status" && store.hubLatencyMs != nil ? "Live · \(store.hubLatencyMs!) ms" : "Tap to run live")
                     .font(AxisTokens.uiFont(12))
                     .foregroundStyle(theme.secondary)
             }
