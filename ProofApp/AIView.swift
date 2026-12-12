@@ -56,7 +56,7 @@ struct AIView: View {
                             Text("Axis Brain · on your mini PC")
                                 .font(AxisTokens.uiFont(16, weight: .semibold))
                                 .foregroundStyle(ink)
-                            Text(status == "Not checked" ? "Local first. Tap to check connection." : status)
+                            Text(status == "Connected" ? "Axis Brain connected · Local first · Route: \(route)" : status == "Not checked" ? "Checking Axis Brain..." : status)
                                 .font(AxisTokens.uiFont(14))
                                 .foregroundStyle(theme.secondary)
                                 .lineLimit(2)
