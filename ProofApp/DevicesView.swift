@@ -55,6 +55,11 @@ struct DevicesView: View {
                                 Button("Sync Lights") { store.hubAction("lights_status", label: "Lights") }
                                 Button("Test Radar") { store.hubAction("radar_status", label: "Radar") }
                                 Button("Ping Hub") { store.checkAll() }
+                                Button("Job & Money") { detailTitle = "Job & Money" }
+                                Button("Shift & Log") { detailTitle = "Shift & Log" }
+                                Button("Car") { detailTitle = "Car" }
+                                Button("Brief & Today") { detailTitle = "Brief & Today" }
+                                Button("Lights Detail") { detailTitle = "Lights Detail" }
                             }
                             .font(AxisTokens.uiFont(14, weight: .bold))
                             .foregroundStyle(AxisTokens.blue)
