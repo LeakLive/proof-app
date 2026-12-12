@@ -319,6 +319,9 @@ struct DevicesView: View {
                 Text(store.radarMessage)
                     .font(AxisTokens.uiFont(15))
                     .foregroundStyle(theme.secondary)
+                Text(store.hubOnline == true ? "Connected · Ward Radar · \(store.hubLatencyMs ?? 0) ms · " + store.updatedText : store.hubReason)
+                    .font(AxisTokens.uiFont(12, weight: .bold))
+                    .foregroundStyle(store.hubOnline == true ? Color.green : AxisTokens.blue)
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
