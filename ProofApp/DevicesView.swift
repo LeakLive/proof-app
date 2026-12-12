@@ -1,577 +1,501 @@
 import SwiftUI
 import UIKit
 
-// Devices, Clean Ice mockup layout: AXIS header, one white card per
-// device with blue outline icon and status pill, then Lights and Radar
-// mockup sections, Control, Addresses.
+enum DevicesRoute: Hashable { case lights, control, capture, nodes }
+
 struct DevicesView: View {
-    @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @Binding var anchor: String
-    var theme: PanelTheme { themes.theme }
-    @AppStorage("lightsBrightness") private var brightness: Double = 55
+    @State private var route: DevicesRoute?
+    @State private var filterText = ""
+    @State private var filter = "All"
     @AppStorage("lightsOn") private var lightsOn = true
-    @State private var showScreenshot = false
-    @State private var detailTitle: String?
+    @AppStorage("lightsPreset") private var lightsPreset = "Ambient"
+
+    var showTiles: Bool { filter != "Hub" && (filterText.isEmpty || "lights control brief".localizedCaseInsensitiveContains(filterText)) }
+    var showScenes: Bool { filter == "All" || filter == "Active" }
+    var showDiag: Bool { filter == "All" || filter == "Hub" }
 
     var body: some View {
-        ZStack {
-            PanelBackground(theme: theme)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ScreenHeader(title: "Devices",
-                                     subtitle: "Tap any device to check it live.",
-                                     theme: theme)
-                        HStack(spacing: 10) {
-                            Circle().fill(store.hubOnline == true ? Color.green : Color.orange).frame(width: 10, height: 10)
-                            Text(store.hubOnline == true ? "Hub connected · \(store.hubLatencyMs ?? 0) ms" : store.hubReason)
-                                .font(AxisTokens.uiFont(14, weight: .bold)).foregroundStyle(theme.text)
-                            Spacer()
-                            Button("Retry ping") { store.checkAll() }
-                                .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    IceHeader(title: "Devices", subtitle: "Control")
+                    HubPill()
+                    HStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass").foregroundStyle(Ice.secondary)
+                            TextField("Filter devices...", text: $filterText).font(.system(size: 14))
                         }
-                        .padding(14).panelCard(theme)
-                        if let data = store.hubImageData, let img = UIImage(data: data) {
-                            Button { showScreenshot = true } label: {
+                        .padding(.horizontal, 14).padding(.vertical, 11)
+                        .background(Capsule().fill(Ice.card).stroke(Ice.ink.opacity(0.10), lineWidth: 1))
+                        ForEach(["All", "Active", "Hub"], id: \.self) { f in
+                            Button(f) { filter = f }
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(filter == f ? Ice.blue : Ice.ink)
+                                .padding(.horizontal, 13).padding(.vertical, 10)
+                                .background(Capsule().fill(Ice.card).stroke(filter == f ? Ice.blue : Ice.ink.opacity(0.12), lineWidth: 1))
+                        }
+                    }
+
+                    if showTiles {
+                        HStack(spacing: 12) {
+                            Button { route = .lights } label: {
+                                IceCard(dark: lightsOn) {
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        HStack { Spacer(); Image(systemName: "lightbulb.fill").font(.system(size: 22)).foregroundStyle(.yellow) }
+                                        Text("Lights").font(.system(size: 18, weight: .bold)).foregroundStyle(lightsOn ? .white : Ice.ink)
+                                        Text("\(lightsPreset) · \(lightsOn ? "On" : "Off")").font(.system(size: 13))
+                                            .foregroundStyle(lightsOn ? .white.opacity(0.7) : Ice.secondary)
+                                        Text("Sync").font(.system(size: 13, weight: .bold)).foregroundStyle(Ice.ink)
+                                            .padding(.horizontal, 14).padding(.vertical, 7)
+                                            .background(Capsule().fill(Color.white.opacity(0.9)))
+                                            .onTapGesture { store.hubAction("lights_status", label: "Lights") }
+                                    }.frame(minHeight: 96, alignment: .bottomLeading)
+                                }
+                            }.buttonStyle(.plain)
+                            Button { route = .control } label: {
+                                IceCard {
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        HStack { Spacer(); Image(systemName: "slider.horizontal.3").font(.system(size: 20)).foregroundStyle(Ice.blue) }
+                                        Text("Control").font(.system(size: 18, weight: .bold)).foregroundStyle(Ice.ink)
+                                        Text("Daily Actions").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                        Text("Open").font(.system(size: 13, weight: .bold)).foregroundStyle(Ice.ink)
+                                            .padding(.horizontal, 14).padding(.vertical, 7)
+                                            .background(Capsule().stroke(Ice.ink.opacity(0.2), lineWidth: 1))
+                                    }.frame(minHeight: 96, alignment: .bottomLeading)
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                    }
+
+                    if showScenes {
+                        IceCard {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("SCENES & ROUTINES").font(.system(size: 12, weight: .bold)).tracking(0.6).foregroundStyle(Ice.secondary)
+                                Button {
+                                    lightsPreset = "Ambient"; lightsOn = true
+                                    store.hubAction("lights_scene", label: "Ambient", params: ["scene": "ambient"])
+                                } label: {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: "lamp.table").font(.system(size: 20)).foregroundStyle(Ice.ink).frame(width: 26)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("Ambient").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.ink)
+                                            Text("Warm Glow").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                        }
+                                        Spacer()
+                                        if lightsPreset == "Ambient" && lightsOn {
+                                            Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Ice.blue)
+                                        }
+                                    }.contentShape(Rectangle())
+                                }.buttonStyle(.plain)
+                                Divider()
                                 HStack(spacing: 14) {
-                                    Image(uiImage: img).resizable().scaledToFill()
-                                        .frame(width: 72, height: 48)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text("Last Capture").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
-                                        Text("Tap to open").font(AxisTokens.uiFont(14)).foregroundStyle(theme.secondary)
+                                    Image(systemName: "lamp.desk").font(.system(size: 20)).foregroundStyle(Ice.ink).frame(width: 26)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Focus").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.ink)
+                                        Text("Bright Desk").font(.system(size: 13)).foregroundStyle(Ice.secondary)
                                     }
                                     Spacer()
-                                    Image(systemName: "chevron.right").foregroundStyle(theme.secondary)
+                                    Toggle("", isOn: Binding(
+                                        get: { lightsPreset == "Focus" && lightsOn },
+                                        set: { on in
+                                            if on { lightsPreset = "Focus"; lightsOn = true
+                                                store.hubAction("lights_scene", label: "Focus", params: ["scene": "focus"]) }
+                                            else { lightsOn = false
+                                                store.hubAction("lights_power", label: "Lights Off", params: ["on": false]) }
+                                        })).labelsHidden().tint(Ice.blue)
                                 }
-                                .padding(16).panelCard(theme)
                             }
-                            .buttonStyle(.axisPress)
                         }
-                        VStack(alignment: .leading, spacing: 10) {
-                            Button { detailTitle = "Controls" } label: { HStack { Text("Controls").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text); Spacer(); Image(systemName: "chevron.right").foregroundStyle(theme.secondary) } }
-                            HStack(spacing: 10) {
-                                Button("Sync Lights") { store.hubAction("lights_status", label: "Lights") }
-                                Button("Test Radar") { store.hubAction("radar_status", label: "Radar") }
-                                Button("Ping Hub") { store.checkAll() }
-                                Button("Job & Money") { detailTitle = "Job & Money" }
-                                Button("Shift & Log") { detailTitle = "Shift & Log" }
-                                Button("Car") { detailTitle = "Car" }
-                                Button("Brief & Today") { detailTitle = "Brief & Today" }
-                                Button("Lights Detail") { detailTitle = "Lights Detail" }
-                            }
-                            .font(AxisTokens.uiFont(14, weight: .bold))
-                            .foregroundStyle(AxisTokens.blue)
-                        }
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
-                        VStack(alignment: .leading, spacing: 10) {
-                            Button { detailTitle = "Scenes" } label: { HStack { Text("Scenes").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text); Spacer(); Image(systemName: "chevron.right").foregroundStyle(theme.secondary) } }
-                            HStack(spacing: 10) {
-                                Button("Ambient") { store.hubAction("lights_scene", label: "Ambient", params: ["scene": "ambient"]) }
-                                Button("Calm") { store.hubAction("lights_scene", label: "Calm", params: ["scene": "calm"]) }
-                                Button("Focus") { store.hubAction("lights_scene", label: "Focus", params: ["scene": "focus"]) }
-                                Button("Night") { store.hubAction("lights_brightness", label: "Night", params: ["value": 15]) }
-                                Button("Off") { store.hubAction("lights_scene", label: "Off", params: ["scene": "off"]) }
-                            }
-                            .font(AxisTokens.uiFont(14, weight: .bold)).foregroundStyle(AxisTokens.blue)
-                        }
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
-                        ForEach(store.devices) { device in
-                            deviceCard(device)
-                        }
-                        lightsSection.id("lights")
-                        radarSection.id("radar")
-                        control.id("control")
-                        addresses
-                        Color.clear.frame(height: 84)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 14)
-                }
-                .refreshable { store.checkAll() }
-                .sheet(item: Binding(get: { detailTitle.map { ActivityItem(text: $0) } },
-                                     set: { detailTitle = $0?.text })) { item in
-                    NavigationStack {
-                        VStack(alignment: .leading, spacing: 14) {
-                            Text(item.text).font(AxisTokens.uiFont(28, weight: .bold))
-                            Text(store.hubResult).font(AxisTokens.uiFont(15)).foregroundStyle(theme.secondary)
-                            Button("Check live") {
-                                if item.text == "Lights" { store.hubAction("lights_status", label: "Lights") }
-                                else if item.text == "Radar" { store.hubAction("radar_status", label: "Radar") }
-                                else { store.checkAll() }
-                            }
-                            .font(AxisTokens.uiFont(15, weight: .bold)).foregroundStyle(AxisTokens.blue)
-                            Spacer()
-                        }
-                        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detailTitle = nil } } }
-                    }
-                    .presentationDetents([.medium, .large])
-                }
-                .onAppear {
-                    let target = AxisAudit.state == 8 ? "lights"
-                        : AxisAudit.state == 10 ? "control" : anchor
-                    if !target.isEmpty {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                            withAnimation(AxisTokens.spring) {
-                                proxy.scrollTo(target, anchor: .top)
+
+                    if showDiag {
+                        IceCard {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("HUB & DIAGNOSTICS").font(.system(size: 12, weight: .bold)).tracking(0.6).foregroundStyle(Ice.secondary)
+                                HStack(spacing: 14) {
+                                    Image(systemName: "waveform.path.ecg").font(.system(size: 20)).foregroundStyle(Ice.ink).frame(width: 26)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Ping Hub").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.ink)
+                                        Text(store.hubOnline == true ? "Live · \(store.hubLatencyMs ?? 0) ms" : store.hubReason)
+                                            .font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                    }
+                                    Spacer()
+                                    Button("Retry") { store.checkAll() }
+                                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 18).padding(.vertical, 9)
+                                        .background(Capsule().fill(Ice.blue))
+                                }
+                                Divider()
+                                Button { route = .capture } label: {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: "camera").font(.system(size: 20)).foregroundStyle(Ice.ink).frame(width: 26)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("Last Capture").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.ink)
+                                            Text(store.hubImageData == nil ? "Tap To Capture" : "Tap To Open")
+                                                .font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                        }
+                                        Spacer()
+                                        if let data = store.hubImageData, let img = UIImage(data: data) {
+                                            Image(uiImage: img).resizable().scaledToFill()
+                                                .frame(width: 44, height: 32).clipShape(RoundedRectangle(cornerRadius: 8))
+                                        }
+                                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ice.secondary.opacity(0.6))
+                                    }.contentShape(Rectangle())
+                                }.buttonStyle(.plain)
+                                Divider()
+                                Button { route = .nodes } label: {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: "iphone").font(.system(size: 20)).foregroundStyle(Ice.ink).frame(width: 26)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("Nodes").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.ink)
+                                            Text("iPhone · Online").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                        }
+                                        Spacer()
+                                        Circle().fill(Ice.green).frame(width: 10, height: 10)
+                                    }.contentShape(Rectangle())
+                                }.buttonStyle(.plain)
                             }
                         }
                     }
                 }
+                .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
             }
-        }
-    }
-
-    func subtitle(for device: DeviceItem) -> String {
-        switch device.name {
-        case "Mini PC": return "Hub and Axis Brain"
-        case "iPhone": return store.batteryText
-        case "TV": return "Vizio"
-        case "A16": return "Kayden Home"
-        case "PS4": return "nexHEN"
-        case "Network": return "Ward HQ"
-        default: return device.detail
-        }
-    }
-
-    func icon(for device: DeviceItem) -> String {
-        switch device.name {
-        case "A16": return "square.grid.2x2.fill"
-        case "Network": return "dot.radiowaves.left.and.right"
-        default: return device.icon
-        }
-    }
-
-    func deviceCard(_ device: DeviceItem) -> some View {
-        let state = store.state(for: device)
-        return Button {
-            themes.tapSound()
-            store.check(device)
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon(for: device))
-                    .font(.system(size: 26, weight: .regular))
-                    .foregroundStyle(AxisTokens.blue)
-                    .frame(width: 40)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(device.name)
-                        .font(AxisTokens.uiFont(20, weight: .bold))
-                        .foregroundStyle(theme.text)
-                    Text(subtitle(for: device))
-                        .font(AxisTokens.uiFont(14))
-                        .foregroundStyle(theme.secondary)
-                }
-                Spacer()
-                Text(state == .unknown ? "Check" : state.label)
-                    .font(AxisTokens.uiFont(14, weight: .semibold))
-                    .foregroundStyle(state == .online ? AxisTokens.liveGreen : AxisTokens.blue)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(AxisTokens.blue.opacity(0.10))
-                    .clipShape(Capsule())
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelCard(theme)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.axisPress)
-        .accessibilityLabel("\(device.name), \(state.label). Tap to check.")
-    }
-
-    var miniPCState: String {
-        guard let pc = store.devices.first(where: { $0.name == "Mini PC" }) else { return "Not checked" }
-        return store.state(for: pc).label
-    }
-
-    // Lights mockup: radial amber card, brightness card, scene chips, safety.
-    var lightsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ScreenHeader(title: "Lights",
-                         subtitle: "Real control through your mini PC.",
-                         theme: theme)
-            Button {
-                themes.tapSound()
-                store.hubAction("lights_status", label: "Lights")
-            } label: {
-                VStack(spacing: 14) {
-                    ZStack {
-                        Circle().fill(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.25)).frame(width: 150, height: 150)
-                        Circle().fill(Color(red: 1, green: 0.82, blue: 0.40).opacity(0.35)).frame(width: 112, height: 112)
-                        Circle().fill(Color(red: 1, green: 0.80, blue: 0.35).opacity(0.45)).frame(width: 76, height: 76)
-                        Image(systemName: "lightbulb")
-                            .font(.system(size: 30, weight: .medium))
-                            .foregroundStyle(Color(red: 1, green: 0.58, blue: 0))
-                    }
-                    VStack(spacing: 3) {
-                        Text(store.lightsConnected == true ? "Connected" : "Check lights")
-                            .font(AxisTokens.uiFont(22, weight: .bold))
-                            .foregroundStyle(theme.text)
-                        Text(store.lightsMessage)
-                            .font(AxisTokens.uiFont(14))
-                            .foregroundStyle(theme.secondary)
-                            .multilineTextAlignment(.center)
-                        Text(store.lightsConnected == true
-                             ? "Synced · \(store.hubLatencyMs ?? 0) ms · Brightness \(Int(brightness)) · Ambient \(store.ambientOn == true ? "on" : "off")"
-                             : "Tap to check live")
-                            .font(AxisTokens.uiFont(12, weight: .bold))
-                            .foregroundStyle(store.lightsConnected == true ? Color.green : AxisTokens.blue)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
-                .panelCard(theme)
-            }
-            .buttonStyle(.axisPress)
-
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Brightness")
-                        .font(AxisTokens.uiFont(16, weight: .semibold))
-                        .foregroundStyle(theme.text)
-                    Spacer()
-                    Text("\(Int(brightness))")
-                        .font(AxisTokens.uiFont(16, weight: .semibold))
-                        .foregroundStyle(AxisTokens.blue)
-                        .contentTransition(.numericText())
-                }
-                Slider(value: $brightness, in: 0...100, step: 1) { editing in
-                    if !editing {
-                        lightsOn = brightness > 0
-                        store.hubAction("lights_brightness", label: "Brightness",
-                                        params: ["value": Int(brightness)])
-                    }
-                }
-                .tint(AxisTokens.blue)
-                .onChange(of: brightness) { Haptics.select() }
-                Toggle("Lights on", isOn: $lightsOn)
-                    .font(AxisTokens.uiFont(15))
-                    .foregroundStyle(theme.text)
-                    .tint(AxisTokens.blue)
-                    .onChange(of: lightsOn) { _, on in
-                        store.hubAction("lights_power", label: on ? "Lights on" : "Lights off",
-                                        params: ["on": on])
-                    }
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelCard(theme)
-
-            HStack(spacing: 10) {
-                sceneChip("Ambient") {
-                    lightsOn = true
-                    store.hubAction("lights_scene", label: "Ambient",
-                                    params: ["scene": "ambient"])
-                }
-                sceneChip("Calm") {
-                    brightness = 35; lightsOn = true
-                    store.hubAction("lights_scene", label: "Calm",
-                                    params: ["scene": "calm"])
-                }
-                sceneChip("Focus") {
-                    brightness = 80; lightsOn = true
-                    store.hubAction("lights_scene", label: "Focus",
-                                    params: ["scene": "focus"])
-                }
-                sceneChip("Off") {
-                    lightsOn = false
-                    store.hubAction("lights_scene", label: "Off",
-                                    params: ["scene": "off"])
+            .iceScreen()
+            .navigationBarHidden(true)
+            .navigationDestination(item: $route) { dest in
+                switch dest {
+                case .lights: LightsPage()
+                case .control: ControlPage(openLights: { route = .lights })
+                case .capture: CapturePage()
+                case .nodes: NodesPage()
                 }
             }
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Color")
-                    .font(AxisTokens.uiFont(16, weight: .semibold))
-                    .foregroundStyle(theme.text)
-                HStack(spacing: 14) {
-                    colorSwatch("Deep Red", r: 160, g: 2, b: 0)
-                    colorSwatch("Blue", r: 0, g: 90, b: 255)
-                    colorSwatch("Warm", r: 255, g: 180, b: 90)
-                    colorSwatch("White", r: 255, g: 240, b: 220)
-                    Spacer()
-                }
-                if let ambient = store.ambientOn {
-                    Text(ambient ? "Ambient sync is on. It follows the TV picture."
-                                 : "Ambient sync is off.")
-                        .font(AxisTokens.uiFont(14))
-                        .foregroundStyle(theme.secondary)
-                }
+            .onAppear {
+                if anchor == "lights" || AxisAudit.state == 8 { route = .lights }
+                if anchor == "control" || AxisAudit.state == 10 { route = .control }
+                anchor = ""
             }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelCard(theme)
-        }
-        .padding(.top, 10)
-    }
-
-    func colorSwatch(_ title: String, r: Int, g: Int, b: Int) -> some View {
-        Button {
-            themes.tapSound()
-            Haptics.tap()
-            lightsOn = true
-            store.hubAction("lights_color", label: title,
-                            params: ["r": r, "g": g, "b": b, "label": title])
-        } label: {
-            VStack(spacing: 6) {
-                Circle()
-                    .fill(Color(red: Double(r) / 255, green: Double(g) / 255,
-                                blue: Double(b) / 255))
-                    .frame(width: 40, height: 40)
-                    .overlay(Circle().stroke(theme.line, lineWidth: 1))
-                Text(title)
-                    .font(AxisTokens.uiFont(12, weight: .medium))
-                    .foregroundStyle(theme.secondary)
-            }
-        }
-        .buttonStyle(.axisPress)
-        .accessibilityLabel("Set lights to \(title)")
-    }
-
-    func sceneChip(_ title: String, action: @escaping () -> Void) -> some View {
-        Button {
-            themes.tapSound()
-            Haptics.tap()
-            action()
-        } label: {
-            Text(title)
-                .font(AxisTokens.uiFont(15, weight: .semibold))
-                .foregroundStyle(theme.text)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .panelCard(theme)
-        }
-        .buttonStyle(.axisPress)
-    }
-
-    // Radar mockup: indigo rings with sweep, presence card, chips.
-    var radarSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ScreenHeader(title: "Radar",
-                         subtitle: "Who is awake at Ward HQ.",
-                         theme: theme)
-            Button {
-                themes.tapSound()
-                store.hubAction("radar_status", label: "Radar")
-            } label: {
-                VStack(spacing: 10) {
-                    ZStack {
-                        ForEach([210, 160, 110, 60], id: \.self) { d in
-                            Circle()
-                                .stroke(AxisTokens.indigo.opacity(0.25), lineWidth: 1)
-                                .frame(width: CGFloat(d), height: CGFloat(d))
-                        }
-                        Path { path in
-                            path.move(to: CGPoint(x: 105, y: 105))
-                            path.addLine(to: CGPoint(x: 180, y: 30))
-                        }
-                        .stroke(AxisTokens.indigo, lineWidth: 3)
-                        .frame(width: 210, height: 210)
-                        Circle().fill(AxisTokens.indigo).frame(width: 12, height: 12)
-                    }
-                    Text("Check radar")
-                        .font(AxisTokens.uiFont(22, weight: .bold))
-                        .foregroundStyle(theme.text)
-                    Text(store.radarMessage)
-                        .font(AxisTokens.uiFont(14))
-                        .foregroundStyle(theme.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
-                .panelCard(theme)
-            }
-            .buttonStyle(.axisPress)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Presence")
-                    .font(AxisTokens.uiFont(16, weight: .semibold))
-                    .foregroundStyle(theme.text)
-                Text(store.radarMessage)
-                    .font(AxisTokens.uiFont(15))
-                    .foregroundStyle(theme.secondary)
-                Text(store.hubOnline == true ? "Connected · Ward Radar · \(store.hubLatencyMs ?? 0) ms · " + store.updatedText : store.hubReason)
-                    .font(AxisTokens.uiFont(12, weight: .bold))
-                    .foregroundStyle(store.hubOnline == true ? Color.green : AxisTokens.blue)
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelCard(theme)
-
-            HStack(spacing: 10) {
-                sceneChip("Presence") { store.hubAction("radar_status", label: "Presence") }
-                sceneChip("Devices") { store.checkAll() }
-                sceneChip("Lights") { store.hubAction("lights_status", label: "Lights") }
-            }
-        }
-        .padding(.top, 10)
-    }
-
-    var addresses: some View {
-        @Bindable var store = store
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Addresses")
-                .font(AxisTokens.uiFont(17, weight: .bold))
-                .foregroundStyle(theme.text)
-            addressField("Mini PC address", text: $store.pcAddress, hint: "10.0.0.65")
-            addressField("TV address", text: $store.tvAddress, hint: "10.0.0.10")
-            addressField("A16 address", text: $store.a16Address, hint: "From A16 Wi-Fi settings")
-            addressField("PS4 address", text: $store.ps4Address, hint: "From PS4 network settings")
-            Text("If every device says No answer, allow Axis in Settings, Privacy, Local Network.")
-                .font(AxisTokens.uiFont(13))
-                .foregroundStyle(theme.secondary)
-        }
-        .padding(18)
-        .panelCard(theme)
-    }
-
-    func addressField(_ label: String, text: Binding<String>, hint: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(label)
-                .font(AxisTokens.uiFont(14, weight: .medium))
-                .foregroundStyle(theme.text)
-            TextField(hint, text: text)
-                .font(AxisTokens.uiFont(15))
-                .foregroundStyle(theme.text)
-                .keyboardType(.decimalPad)
-                .padding(12)
-                .background(theme.subtle)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line, lineWidth: 1))
         }
     }
 }
 
-extension DevicesView {
-    var control: some View {
-        @Bindable var store = store
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Text("Control")
-                    .font(AxisTokens.uiFont(20, weight: .bold))
-                    .foregroundStyle(theme.text)
-                if store.hubBusy { ProgressView().tint(AxisTokens.blue) }
-                Spacer()
-                if let online = store.hubOnline {
-                    Text(online ? "Hub online" : "Hub offline")
-                        .font(AxisTokens.uiFont(13, weight: .semibold))
-                        .foregroundStyle(online ? AxisTokens.liveGreen : theme.secondary)
-                }
-            }
-            Text(store.hubCode.isEmpty ? "Add your hub code below. Then every button runs live on your mini PC." : "Real actions through your mini PC. " + store.updatedText + ".")
-                .font(AxisTokens.uiFont(14))
-                .foregroundStyle(theme.secondary)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                controlButton("PC status", "desktopcomputer", "pc_status")
-                controlButton("PC screenshot", "camera.viewfinder", "pc_screenshot")
-                controlButton("A16 screenshot", "iphone", "a16_screenshot")
-                controlButton("A16 wake", "sun.max", "a16_wake")
-                controlButton("TV power", "power", "tv_power")
-                controlButton("PS4 status", "gamecontroller", "ps4_status")
-            }
-            Text(store.hubResult)
-                .font(AxisTokens.uiFont(14))
-                .foregroundStyle(theme.text)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(theme.subtle)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-            if let data = store.hubImageData, let image = UIImage(data: data) {
-                Button { showScreenshot = true } label: {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line, lineWidth: 1))
-                }
-                .buttonStyle(.axisPress)
-                .accessibilityLabel("Latest screenshot. Tap to view full screen.")
-                .sheet(isPresented: $showScreenshot) {
-                    NavigationStack {
-                        VStack(spacing: 14) {
-                            Image(uiImage: image).resizable().scaledToFit()
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                            Text(store.hubResult).font(AxisTokens.uiFont(14))
-                                .foregroundStyle(theme.secondary)
-                            Button(store.hubBusy ? "Refreshing..." : "Refresh screenshot") {
-                                store.hubAction("pc_screenshot", label: "PC screenshot")
+struct LightsPage: View {
+    @Environment(PanelStore.self) var store
+    @Environment(\.dismiss) var dismiss
+    @AppStorage("lightsOn") private var lightsOn = true
+    @AppStorage("lightsPreset") private var lightsPreset = "Ambient"
+    @AppStorage("lightsBrightness") private var brightness: Double = 55
+    @State private var detail: String?
+
+    func preset(_ name: String, _ scene: String) {
+        lightsPreset = name; lightsOn = scene != "off"
+        if name == "Night" { store.hubAction("lights_brightness", label: "Night", params: ["value": 15]) }
+        else { store.hubAction("lights_scene", label: name, params: ["scene": scene]) }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                IceHeader(title: "Lights", subtitle: "Control", backTitle: "Devices") { dismiss() }
+                HubPill()
+                IceCard(dark: lightsOn) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "lightbulb.fill").font(.system(size: 24)).foregroundStyle(.yellow)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Lights · \(lightsOn ? "On" : "Off")").font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(lightsOn ? .white : Ice.ink)
+                                Text("\(lightsPreset) · \(lightsOn ? "Active" : "Standby")").font(.system(size: 13))
+                                    .foregroundStyle(lightsOn ? .white.opacity(0.7) : Ice.secondary)
                             }
-                            .font(AxisTokens.uiFont(15, weight: .bold))
-                            .foregroundStyle(AxisTokens.blue)
-                            .disabled(store.hubBusy)
                             Spacer()
-                        }
-                        .padding(20)
-                        .navigationTitle("PC screenshot")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showScreenshot = false }
+                            Menu {
+                                Button("Turn Off") { preset("Off", "off") }
+                                Button("Sync Now") { store.hubAction("lights_status", label: "Lights") }
+                                Button("Ambient Sync") { preset("Ambient", "ambient") }
+                            } label: {
+                                Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(lightsOn ? .white : Ice.ink)
                             }
+                        }
+                        HStack(spacing: 10) {
+                            Image(systemName: "sun.max").foregroundStyle(lightsOn ? .white.opacity(0.8) : Ice.secondary)
+                            Slider(value: $brightness, in: 0...100, step: 1) { editing in
+                                if !editing {
+                                    lightsOn = brightness > 0
+                                    store.hubAction("lights_brightness", label: "Brightness",
+                                                    params: ["value": Int(brightness)])
+                                }
+                            }.tint(.white)
+                            Text("\(Int(brightness))").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(lightsOn ? .white : Ice.ink).frame(width: 30)
+                        }
+                        Text(store.lightsMessage).font(.system(size: 13))
+                            .foregroundStyle(lightsOn ? .white.opacity(0.75) : Ice.secondary).lineLimit(2)
+                    }
+                }
+
+                Text("PRESETS").font(.system(size: 12, weight: .bold)).tracking(0.6).foregroundStyle(Ice.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    presetTile("Ambient", "Warm Glow", "circle.fill", .orange, "ambient")
+                    presetTile("Focus", "Bright White", "lamp.desk", Ice.ink, "focus")
+                    presetTile("Night", "Soft Dim", "moon", Ice.ink, "night")
+                    presetTile("Off", "Standby", "power", Ice.ink, "off")
+                }
+
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("COLORS").font(.system(size: 12, weight: .bold)).tracking(0.6).foregroundStyle(Ice.secondary)
+                        HStack(spacing: 10) {
+                            colorChip("Deep Red", 160, 2, 0, Color(red: 160/255, green: 2/255, blue: 0))
+                            colorChip("Blue", 0, 80, 255, Ice.blue)
+                            colorChip("Warm", 255, 180, 90, .orange)
+                            colorChip("White", 255, 255, 255, Color(white: 0.92))
+                        }
+                    }
+                }
+
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("SCHEDULE & SYNC").font(.system(size: 12, weight: .bold)).tracking(0.6).foregroundStyle(Ice.secondary)
+                        IceRow(icon: "arrow.triangle.2.circlepath", title: "Sync Hub", subtitle: store.ambientOn == true ? "Ambient Sync · On" : "Ready") {
+                            store.hubAction("lights_status", label: "Lights")
+                        }
+                        Divider()
+                        IceRow(icon: "slider.horizontal.3", title: "Ambient Sync", subtitle: store.ambientOn == true ? "On · Tap To Stop" : "Off · Tap To Start") {
+                            if store.ambientOn == true { preset("Calm", "calm") } else { preset("Ambient", "ambient") }
                         }
                     }
                 }
             }
-            Text("Hub code")
-                .font(AxisTokens.uiFont(14, weight: .medium))
-                .foregroundStyle(theme.text)
-            SecureField("Code you set on the hub", text: $store.hubCode)
-                .keyboardType(.numberPad)
-                .font(AxisTokens.uiFont(15))
-                .foregroundStyle(theme.text)
-                .padding(12)
-                .background(theme.subtle)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line, lineWidth: 1))
-            Button(store.hubBusy ? "Checking..." : store.hubOnline == true ? "Verified · \(store.hubLatencyMs ?? 0) ms" : "Save and verify") {
-                store.hubAction("pc_status", label: "PC status")
-            }
-            .font(AxisTokens.uiFont(15, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity).padding(.vertical, 13)
-            .background(store.hubOnline == true ? Color.green : AxisTokens.blue)
-            .clipShape(Capsule())
-            .disabled(store.hubBusy || store.hubCode.isEmpty)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
         }
-        .padding(18)
-        .panelCard(theme)
+        .iceScreen()
+        .navigationBarBackButtonHidden(true)
+        .onAppear { store.hubAction("lights_status", label: "Lights") }
     }
 
-    func controlButton(_ title: String, _ icon: String, _ action: String) -> some View {
-        Button {
-            themes.tapSound()
-            Haptics.tap()
-            store.hubAction(action, label: title)
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(AxisTokens.blue)
-                    .clipShape(Circle())
-                Text(title)
-                    .font(AxisTokens.uiFont(15, weight: .bold))
-                    .foregroundStyle(theme.text)
-                if action == "pc_screenshot", let data = store.hubImageData, let img = UIImage(data: data) {
-                    Image(uiImage: img).resizable().scaledToFill()
-                        .frame(height: 54).clipShape(RoundedRectangle(cornerRadius: 10))
+    func presetTile(_ name: String, _ sub: String, _ icon: String, _ color: Color, _ scene: String) -> some View {
+        let selected = lightsPreset == name && (name == "Off" ? !lightsOn : lightsOn)
+        return Button { preset(name, scene) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 18)).foregroundStyle(color)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.system(size: 16, weight: .bold)).foregroundStyle(Ice.ink)
+                    Text(sub).font(.system(size: 12)).foregroundStyle(Ice.secondary)
                 }
-                Text(store.hubBusy ? "Working..." : action == "pc_status" && store.hubLatencyMs != nil ? "Live · \(store.hubLatencyMs!) ms" : "Tap to run live")
-                    .font(AxisTokens.uiFont(12))
-                    .foregroundStyle(theme.secondary)
+                Spacer()
+                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ice.blue) }
+                else { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ice.secondary.opacity(0.6)) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(theme.card)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.line, lineWidth: 1))
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ice.card)
+                .stroke(selected ? Ice.blue : Color.clear, lineWidth: 1.5)
+                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 3))
+        }.buttonStyle(.plain)
+    }
+
+    func colorChip(_ name: String, _ r: Int, _ g: Int, _ b: Int, _ color: Color) -> some View {
+        Button {
+            lightsOn = true; lightsPreset = name
+            store.hubAction("lights_color", label: name, params: ["r": r, "g": g, "b": b, "label": name])
+        } label: {
+            VStack(spacing: 6) {
+                Circle().fill(color).frame(width: 34, height: 34)
+                    .overlay(Circle().stroke(Ice.ink.opacity(0.12), lineWidth: 1))
+                Text(name).font(.system(size: 11, weight: .semibold)).foregroundStyle(Ice.ink)
+            }.frame(maxWidth: .infinity)
+        }.buttonStyle(.plain)
+    }
+}
+
+struct ControlPage: View {
+    @Environment(PanelStore.self) var store
+    @Environment(\.dismiss) var dismiss
+    var openLights: () -> Void
+    @State private var sheet: String?
+    @AppStorage("lightsOn") private var lightsOn = true
+    @AppStorage("lightsPreset") private var lightsPreset = "Ambient"
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                IceHeader(title: "Control", subtitle: "Daily Actions", backTitle: "Devices") { dismiss() }
+                HubPill()
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 14) {
+                            Image(systemName: "lightbulb.fill").font(.system(size: 26)).foregroundStyle(.yellow)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Lights").font(.system(size: 19, weight: .bold)).foregroundStyle(Ice.ink)
+                                Text("\(lightsPreset) · \(lightsOn ? "On" : "Off")").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                            }
+                        }
+                        HStack(spacing: 8) {
+                            IceChip(title: "Ambient", selected: lightsPreset == "Ambient" && lightsOn) {
+                                lightsPreset = "Ambient"; lightsOn = true
+                                store.hubAction("lights_scene", label: "Ambient", params: ["scene": "ambient"])
+                            }
+                            IceChip(title: "Night", selected: lightsPreset == "Night") {
+                                lightsPreset = "Night"; lightsOn = true
+                                store.hubAction("lights_brightness", label: "Night", params: ["value": 15])
+                            }
+                            IceChip(title: "Sync") { store.hubAction("lights_status", label: "Lights") }
+                        }
+                    }
+                }
+                HStack(spacing: 12) {
+                    IceCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(Ice.blue)
+                            Text("Next Move").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                            HStack {
+                                Text(store.nextMove.hasPrefix("Tap to set") ? "Tap To Set" : store.nextMove)
+                                    .font(.system(size: 13)).foregroundStyle(Ice.secondary).lineLimit(1)
+                                Spacer()
+                                Button("Set") { sheet = "next" }
+                                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Ice.ink)
+                                    .padding(.horizontal, 14).padding(.vertical, 7)
+                                    .background(Capsule().stroke(Ice.ink.opacity(0.2), lineWidth: 1))
+                            }
+                        }
+                    }
+                    IceCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Image(systemName: "heart.fill").font(.system(size: 24)).foregroundStyle(Ice.blue)
+                            Text("Body").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                            HStack {
+                                Text("Pushups · \(store.pushupsToday)").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                Spacer()
+                                Button("+10") { store.pushupsToday += 10; Haptics.tap() }
+                                    .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 14).padding(.vertical, 7)
+                                    .background(Capsule().fill(Ice.blue))
+                            }
+                        }
+                    }
+                }
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        IceRow(icon: "briefcase", title: "Job & Money", subtitle: "Shift & Log") { sheet = "job" }
+                        Divider()
+                        IceRow(icon: "car", title: "Car", subtitle: "Cruze Checks") { sheet = "car" }
+                        Divider()
+                        IceRow(icon: "doc.text.magnifyingglass", title: "Brief & Today", subtitle: "Ask Axis") { sheet = "brief" }
+                        Divider()
+                        IceRow(icon: "lightbulb", title: "Lights Detail", subtitle: "Presets & Sync") { openLights() }
+                    }
+                }
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("HUB CODE").font(.system(size: 12, weight: .bold)).tracking(0.6).foregroundStyle(Ice.secondary)
+                        SecureField("Hub Code", text: Binding(get: { store.hubCode }, set: { store.hubCode = $0 }))
+                            .keyboardType(.numberPad).font(.system(size: 16))
+                            .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(Ice.canvas))
+                        Button(store.hubBusy ? "Checking..." : store.hubOnline == true ? "Verified · \(store.hubLatencyMs ?? 0) ms" : "Save And Verify") {
+                            store.hubAction("pc_status", label: "PC Status")
+                        }
+                        .font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(store.hubOnline == true ? Ice.green : Ice.blue))
+                        .disabled(store.hubBusy || store.hubCode.isEmpty)
+                        Text(store.hubResult).font(.system(size: 13)).foregroundStyle(Ice.secondary).lineLimit(3)
+                    }
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
         }
-        .buttonStyle(.axisPress)
-        .disabled(store.hubBusy)
-        .opacity(store.hubBusy ? 0.55 : 1)
+        .iceScreen()
+        .navigationBarBackButtonHidden(true)
+        .sheet(item: Binding(get: { sheet.map { SheetID(id: $0) } }, set: { sheet = $0?.id })) { s in
+            switch s.id {
+            case "next": NextMoveSheet()
+            case "job": LogSheet(title: "Job & Money", storageKey: "jobEntries",
+                                 noteBinding: Binding(get: { store.moneyNote }, set: { store.moneyNote = $0 }))
+            case "car": LogSheet(title: "Car · Cruze", storageKey: "carEntries",
+                                 noteBinding: Binding(get: { store.cruzeNote }, set: { store.cruzeNote = $0 }))
+            default:
+                NavigationStack {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Brief & Today").font(.system(size: 22, weight: .bold))
+                        Text("Next Move: \(store.nextMove)").font(.system(size: 15))
+                        Text("Pushups Today: \(store.pushupsToday) Of \(store.pushupGoal)").font(.system(size: 15))
+                        Text(store.hubResult).font(.system(size: 15)).foregroundStyle(Ice.secondary)
+                        Spacer()
+                    }.padding(20).navigationTitle("Brief & Today")
+                }.presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+struct SheetID: Identifiable { var id: String }
+
+struct CapturePage: View {
+    @Environment(PanelStore.self) var store
+    @Environment(\.dismiss) var dismiss
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                IceHeader(title: "Last Capture", subtitle: "PC Screen", backTitle: "Devices") { dismiss() }
+                HubPill()
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let data = store.hubImageData, let img = UIImage(data: data) {
+                            Image(uiImage: img).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 14))
+                        } else {
+                            Text("No Capture Yet").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.secondary)
+                        }
+                        Button(store.hubBusy ? "Capturing..." : "Capture Now") {
+                            store.hubAction("pc_screenshot", label: "PC Screenshot")
+                        }
+                        .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 13)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Ice.blue))
+                        .disabled(store.hubBusy)
+                        Text(store.hubResult).font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                    }
+                }
+            }.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
+        }.iceScreen().navigationBarBackButtonHidden(true)
+    }
+}
+
+struct NodesPage: View {
+    @Environment(PanelStore.self) var store
+    @Environment(\.dismiss) var dismiss
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                IceHeader(title: "Nodes", subtitle: "Live Checks", backTitle: "Devices") { dismiss() }
+                HubPill()
+                IceCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(Array(store.devices.enumerated()), id: \.offset) { i, device in
+                            if i > 0 { Divider() }
+                            Button { store.check(device) } label: {
+                                HStack(spacing: 14) {
+                                    Image(systemName: device.icon).font(.system(size: 19)).foregroundStyle(Ice.blue).frame(width: 26)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(device.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ice.ink)
+                                        Text(device.detail).font(.system(size: 13)).foregroundStyle(Ice.secondary).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    Text(store.state(for: device).label).font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(store.state(for: device) == .online ? Ice.green : Ice.secondary)
+                                }.contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+                Button("Check All") { store.checkAll() }
+                    .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Ice.blue))
+            }.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
+        }.iceScreen().navigationBarBackButtonHidden(true)
     }
 }

@@ -10,7 +10,7 @@ struct ProofApp: App {
             RootView()
                 .environment(themes)
                 .environment(store)
-                .preferredColorScheme(themes.family.isDark ? .dark : .light)
+                .preferredColorScheme(.light)
         }
     }
 }
@@ -35,7 +35,7 @@ struct RootView: View {
 
     let tabs: [(String, String)] = [
         ("Home", "house"),
-        ("Devices", "square.grid.2x2"),
+        ("Devices", "macbook.and.iphone"),
         ("AI", "sparkles"),
         ("Life", "heart"),
         ("Settings", "gearshape"),
@@ -55,18 +55,10 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(AxisTokens.spring, value: tab)
 
-            VStack {
-                LinearGradient(colors: [themes.theme.bg, themes.theme.bg.opacity(0)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: 58)
-                    .allowsHitTesting(false)
-                Spacer()
-            }
-            .ignoresSafeArea(edges: .top)
 
             dock
-                .padding(.horizontal, 32)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
         }
         .task {
             while !Task.isCancelled {
@@ -90,7 +82,7 @@ struct RootView: View {
     }
 
     var dock: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { index, item in
                 Button {
                     themes.tapSound()
@@ -98,16 +90,14 @@ struct RootView: View {
                     withAnimation(AxisTokens.spring) { tab = index }
                 } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: item.1)
-                            .font(.system(size: 19, weight: .medium))
-                        Circle()
-                            .fill(tab == index ? AxisTokens.blue : Color.clear)
-                            .frame(width: 5, height: 5)
+                        Image(systemName: tab == index && index == 0 ? "house.fill" : tab == index && index == 3 ? "heart.fill" : item.1)
+                            .font(.system(size: 19, weight: tab == index ? .semibold : .regular))
+                        Text(item.0).font(.system(size: 11, weight: tab == index ? .semibold : .medium))
                     }
-                    .foregroundStyle(tab == index ? AxisTokens.blue : themes.theme.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(tab == index ? AxisTokens.blue.opacity(0.10) : Color.clear,
-                                in: Capsule())
+                    .foregroundStyle(tab == index ? Ice.blue : Ice.secondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .background(tab == index ? Ice.blue.opacity(0.12) : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -115,10 +105,9 @@ struct RootView: View {
                 .accessibilityAddTraits(tab == index ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(themes.theme.family.isDark ? AxisTokens.elevated : AxisTokens.surface, in: Capsule())
-        .overlay(Capsule().stroke(themes.theme.line, lineWidth: 1))
-        .shadow(color: AxisTokens.charcoal.opacity(0.08), radius: 12, y: 4)
+        .padding(6)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Ice.ink.opacity(0.06), lineWidth: 1))
+        .shadow(color: .black.opacity(0.08), radius: 14, y: 4)
     }
 }

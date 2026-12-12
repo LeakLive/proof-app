@@ -8,7 +8,6 @@ struct ChatMessage: Identifiable {
 }
 
 struct AIView: View {
-    @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @State private var messages: [ChatMessage] = [
         ChatMessage(role: "assistant", text: "I run on your mini PC first, free and local. Ask me anything, or tap a starter.")
@@ -21,200 +20,153 @@ struct AIView: View {
     @State private var showModels = false
     @State private var models: [String] = []
     @State private var streamTask: Task<Void, Never>? = nil
-    @Environment(\.colorScheme) var scheme
-    var theme: PanelTheme { themes.theme }
-    var dark: Bool { scheme == .dark }
-    var canvas: Color { dark ? AxisTokens.charcoal : AxisTokens.parchment }
-    var ink: Color { dark ? AxisTokens.parchment : AxisTokens.charcoal }
-    var bubble: Color { dark ? AxisTokens.elevated : AxisTokens.subtle }
-    var pillBg: Color { dark ? AxisTokens.elevated : AxisTokens.surface }
-    var accent: Color { theme.accent }
+    @State private var showChecklist = false
+    @State private var showPinned = false
 
     var body: some View {
-        ZStack {
-            canvas.ignoresSafeArea()
-            VStack(spacing: 10) {
-                HStack {
-                    ScreenHeader(title: "AI", subtitle: "", theme: theme)
+        VStack(spacing: 12) {
+            IceHeader(title: "AI", subtitle: "Axis Brain")
+                .padding(.horizontal, 16).padding(.top, 12)
+            Button { checkConnection() } label: {
+                HStack(spacing: 8) {
+                    Circle().fill(status == "Connected" ? Ice.green : Ice.secondary).frame(width: 9, height: 9)
+                    Text(status == "Connected" ? "Connected · Ollama · Local Ready" : status == "Not checked" ? "Checking Axis Brain..." : "Not Connected · Tap To Check")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(status == "Connected" ? Ice.green : Ice.secondary)
                     Spacer()
-                    Button("Clear") {
-                        cache.removeAll()
-                        UserDefaults.standard.removeObject(forKey: "axisAnswerCache")
-                        route = "Ready"
-                        messages = [ChatMessage(role: "assistant", text: "Cleared. Ask me anything.")]
-                    }
-                    .font(AxisTokens.uiFont(13, weight: .semibold))
-                    .foregroundStyle(theme.secondary)
+                    Text(route).font(.system(size: 13, weight: .medium)).foregroundStyle(Ice.secondary)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
+                .padding(.horizontal, 16).padding(.vertical, 13)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(status == "Connected" ? Ice.green.opacity(0.10) : Ice.card)
+                    .stroke(status == "Connected" ? Ice.green.opacity(0.45) : Ice.ink.opacity(0.08), lineWidth: 1))
+            }.buttonStyle(.plain).padding(.horizontal, 16)
 
-                Button { checkConnection() } label: {
-                    HStack(spacing: 12) {
-                        Circle().fill(status == "Connected" ? AxisTokens.liveGreen : theme.secondary.opacity(0.4)).frame(width: 10, height: 10)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Axis Brain · on your mini PC")
-                                .font(AxisTokens.uiFont(16, weight: .semibold))
-                                .foregroundStyle(ink)
-                            Text(status == "Connected" ? "Axis Brain connected · Local first · Route: \(route)" : status == "Not checked" ? "Checking Axis Brain..." : status)
-                                .font(AxisTokens.uiFont(14))
-                                .foregroundStyle(theme.secondary)
-                                .lineLimit(2)
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(pillBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
-                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(theme.line, lineWidth: 1))
-                }
-                .buttonStyle(.axisPress)
-                .padding(.horizontal, 20)
-
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 10) {
-                            ForEach(messages) { message in
-                                HStack {
-                                    if message.role == "user" { Spacer() }
-                                    Text(message.text.isEmpty ? "Thinking..." : message.text)
-                                        .font(message.role == "user" ? AxisTokens.uiFont(16) : AxisTokens.assistantFont)
-                                        .foregroundStyle(ink)
-                                        .lineSpacing(5)
-                                        .padding(message.role == "user" ? 12 : 2)
-                                        .background(message.role == "user" ? bubble : Color.clear)
-                                        .clipShape(RoundedRectangle(cornerRadius: AxisTokens.bubbleRadius))
-                                        .contextMenu {
-                                            Button("Copy", systemImage: "doc.on.doc") {
-                                                UIPasteboard.general.string = message.text
-                                            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 12) {
+                        if messages.count == 1 && !busy {
+                            IceCard {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    HStack(alignment: .top) {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text("Ask Axis").font(.system(size: 19, weight: .bold)).foregroundStyle(Ice.ink)
+                                            Text("Voice Or Text Prompt").font(.system(size: 13)).foregroundStyle(Ice.secondary)
                                         }
-                                        .contextMenu {
-                                            Button("Copy", systemImage: "doc.on.doc") {
-                                                UIPasteboard.general.string = message.text
-                                            }
-                                        }
-                                    if message.role != "user" { Spacer() }
-                                }
-                                .id(message.id)
-                            }
-                            if messages.count == 1 && !busy {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    ForEach(["What devices are online?", "Set lights to calm", "What is my next move?", "Check hub", "Who is awake?", "Lights status"], id: \.self) { prompt in
-                                        Button { input = prompt; send() } label: {
-                                            HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)) }
-                                                .foregroundStyle(ink).padding(.horizontal, 20).padding(.vertical, 17)
-                                                .background(pillBg).clipShape(Capsule())
-                                                .overlay(Capsule().stroke(theme.line, lineWidth: 1))
-                                        }.buttonStyle(.axisPress)
+                                        Spacer()
+                                        Image(systemName: "sparkles").font(.system(size: 20, weight: .semibold)).foregroundStyle(Ice.blue)
                                     }
-                                }.padding(.top, 18)
-                            }
-                            if busy {
-                                VStack(alignment: .leading, spacing: 4) {
                                     HStack(spacing: 8) {
-                                        Circle().fill(accent).frame(width: 7, height: 7)
-                                        Text("Thinking")
-                                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                                            .foregroundStyle(ink)
+                                        IceChip(title: "Check Hub") { input = "Check hub"; send() }
+                                        IceChip(title: "Daily Brief") { input = "Give me my daily brief"; send() }
                                     }
-                                    Text("Route: \(route)")
-                                    Text("Model: Axis Brain")
-                                    Text("Words stream in as they land")
                                 }
-                                .font(.system(size: 12.5, design: .monospaced))
-                                .foregroundStyle(theme.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(12)
-                                .background(pillBg)
-                                .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
-                                .overlay(RoundedRectangle(cornerRadius: AxisTokens.cardRadius).stroke(theme.line, lineWidth: 1))
+                            }
+                            HStack(spacing: 12) {
+                                Button { loadModels(); showModels = true } label: {
+                                    IceCard {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text("Model").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                                            Text(store.ollamaModel == "axis-brain" ? "Axis Brain · Local" : store.ollamaModel)
+                                                .font(.system(size: 13)).foregroundStyle(Ice.secondary).lineLimit(1)
+                                        }
+                                    }
+                                }.buttonStyle(.plain)
+                                IceCard {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("Context").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                                        Text("Hub + Life · Synced").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                                    }
+                                }
+                            }
+                            IceCard {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text("Quick Actions").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                                    IceRow(icon: "doc.text", title: "Summarize Logs", subtitle: "Tap To Run") {
+                                        input = "Summarize my recent activity"; send()
+                                    }
+                                    Divider()
+                                    IceRow(icon: "macbook.and.iphone", title: "Check Devices", subtitle: "Tap To Run") {
+                                        input = "What devices are online?"; send()
+                                    }
+                                    Divider()
+                                    IceRow(icon: "calendar", title: "Plan Next Move", subtitle: "Tap To Run") {
+                                        input = "What is my next move?"; send()
+                                    }
+                                }
+                            }
+                            IceCard {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    IceRow(icon: "pin", title: "Pinned Notes", subtitle: "Money, Jobs, Cruze") { showPinned = true }
+                                    Divider()
+                                    IceRow(icon: "checklist", title: "Tidy Checklist", subtitle: "Today · Tap To Open") { showChecklist = true }
+                                    Divider()
+                                    IceRow(icon: "clock.arrow.circlepath", title: "Recent Replies", subtitle: store.hubOnline == true ? "Hub Health · Verified" : store.hubReason) {
+                                        input = "Check hub"; send()
+                                    }
+                                }
                             }
                         }
-                        .padding(.horizontal, 20)
-                    }
-                    .onChange(of: messages.count) { _ in
-                        if let last = messages.last {
-                            withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                        ForEach(messages) { message in
+                            HStack {
+                                if message.role == "user" { Spacer() }
+                                Text(message.text.isEmpty ? "Thinking..." : message.text)
+                                    .font(.system(size: 16)).foregroundStyle(message.role == "user" ? .white : Ice.ink)
+                                    .lineSpacing(4)
+                                    .padding(message.role == "user" ? 12 : 2)
+                                    .background(message.role == "user" ? Ice.blue : Color.clear)
+                                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                    .contextMenu {
+                                        Button("Copy Block", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
+                                    }
+                                if message.role != "user" { Spacer() }
+                            }.id(message.id)
                         }
-                    }
-                }
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        Button("Go") { send() }
-                        Button("Copy Block") { UIPasteboard.general.string = messages.last?.text }
-                        Button("Next Step") { input = "What is my next move?"; send() }
-                        Button("Pinned Notes") { input = "Show my pinned notes"; send() }
-                        Button("Tidy Checklist") { input = "Make a tidy checklist for today"; send() }
-                        Button("Favorite Rules") { input = "Use my favorite rules"; }
-                    }
-                    .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
-                    .padding(.horizontal, 20)
-                }
-                HStack(spacing: AxisTokens.space8) {
-                    TextField("Message Axis...", text: $input, axis: .vertical)
-                        .font(AxisTokens.uiFont(16))
-                        .foregroundStyle(ink)
-                        .lineLimit(1...4)
-                        .padding(.vertical, AxisTokens.space8)
-                    Button {
                         if busy {
-                            streamTask?.cancel()
-                            busy = false
-                            route = "Stopped"
-                        } else {
-                            send()
+                            HStack(spacing: 8) {
+                                Circle().fill(Ice.blue).frame(width: 7, height: 7)
+                                Text("Thinking · Route: \(route) · Axis Brain")
+                                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Ice.secondary)
+                                Spacer()
+                            }
                         }
-                    } label: {
-                        Image(systemName: busy ? "stop.fill" : "arrow.up")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 42, height: 42)
-                            .background(AxisTokens.blue)
-                            .clipShape(Circle())
                     }
-                    .buttonStyle(.axisPress)
-                    .disabled(!busy && input.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .padding(.horizontal, 16).padding(.bottom, 8)
                 }
-                .padding(.leading, 20)
-                .padding(.trailing, 8)
-                .padding(.vertical, 7)
-                .background(pillBg)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(theme.line, lineWidth: 1))
-                .padding(.horizontal, 20)
+                .onChange(of: messages.count) { _ in
+                    if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                }
+            }
 
-                HStack(spacing: 10) {
-                    Button { loadModels(); showModels = true } label: {
-                        HStack(spacing: 6) {
-                            Text(store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel)
-                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
-                        }
-                        .font(AxisTokens.uiFont(15, weight: .semibold))
-                        .foregroundStyle(AxisTokens.blue)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 9)
-                        .background(AxisTokens.blue.opacity(0.10))
-                        .clipShape(Capsule())
-                    }
-                    .buttonStyle(.axisPress)
-                    Spacer()
-                    Text(busy ? "Thinking" : route)
-                        .font(AxisTokens.uiFont(15, weight: .medium))
-                        .foregroundStyle(theme.secondary)
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 88)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    IceChip(title: "Go") { send() }
+                    IceChip(title: "Copy Block") { UIPasteboard.general.string = messages.last?.text }
+                    IceChip(title: "Next Step") { input = "What is my next move?"; send() }
+                    IceChip(title: "Pinned Notes") { showPinned = true }
+                    IceChip(title: "Tidy Checklist") { showChecklist = true }
+                }.padding(.horizontal, 16)
             }
+            HStack(spacing: 8) {
+                TextField("Message Axis...", text: $input, axis: .vertical)
+                    .font(.system(size: 16)).foregroundStyle(Ice.ink).lineLimit(1...4).padding(.vertical, 8)
+                Button {
+                    if busy { streamTask?.cancel(); busy = false; route = "Stopped" } else { send() }
+                } label: {
+                    Image(systemName: busy ? "stop.fill" : "arrow.up")
+                        .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 42, height: 42).background(Ice.blue).clipShape(Circle())
+                }.buttonStyle(.plain)
+                .disabled(!busy && input.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding(.leading, 20).padding(.trailing, 8).padding(.vertical, 7)
+            .background(Ice.card).clipShape(Capsule())
+            .overlay(Capsule().stroke(Ice.ink.opacity(0.10), lineWidth: 1))
+            .padding(.horizontal, 16).padding(.bottom, 104)
         }
+        .iceScreen()
         .onAppear {
-            if cache.isEmpty,
-               let saved = UserDefaults.standard.dictionary(forKey: "axisAnswerCache") as? [String: String] {
-                cache = saved
-            }
+            if cache.isEmpty, let saved = UserDefaults.standard.dictionary(forKey: "axisAnswerCache") as? [String: String] { cache = saved }
             prewarm()
             if AxisAudit.state != 7 { checkConnection() }
             if AxisAudit.state == 5 { loadModels(); showModels = true }
@@ -226,38 +178,32 @@ struct AIView: View {
         }
         .sheet(isPresented: $showModels) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Model").font(AxisTokens.serifFont(20, weight: .semibold))
-                Text("Axis Brain is the fast default.")
-                    .font(.system(size: 13)).foregroundStyle(.secondary)
+                Text("Model").font(.system(size: 20, weight: .bold))
+                Text("Axis Brain Is The Fast Default.").font(.system(size: 13)).foregroundStyle(Ice.secondary)
                 if models.isEmpty {
-                    Text("No answer from the PC yet. Check connection first.")
-                        .font(AxisTokens.uiFont(14)).foregroundStyle(.secondary)
+                    Text("No Answer From The PC Yet. Check Connection First.").font(.system(size: 14)).foregroundStyle(Ice.secondary)
                 }
                 ForEach(models, id: \.self) { name in
-                    Button {
-                        store.ollamaModel = name
-                        showModels = false
-                        prewarm()
-                    } label: {
+                    Button { store.ollamaModel = name; showModels = false; prewarm() } label: {
                         HStack {
-                            Text(name == "axis-brain" ? "Axis Brain" : name)
-                                .font(AxisTokens.uiFont(15, weight: .medium)).foregroundStyle(ink)
+                            Text(name == "axis-brain" ? "Axis Brain" : name).font(.system(size: 15, weight: .medium)).foregroundStyle(Ice.ink)
                             Spacer()
-                            if name == store.ollamaModel {
-                                Image(systemName: "checkmark").foregroundStyle(accent)
-                            }
-                        }
-                        .padding(12)
-                        .background(bubble)
-                        .clipShape(RoundedRectangle(cornerRadius: AxisTokens.cardRadius))
-                    }
+                            if name == store.ollamaModel { Image(systemName: "checkmark").foregroundStyle(Ice.blue) }
+                        }.padding(12).background(Ice.canvas).clipShape(RoundedRectangle(cornerRadius: 16))
+                    }.buttonStyle(.plain)
                 }
                 Spacer()
-            }
-            .padding(20)
-            .background(canvas)
-            .presentationDetents([.medium, .large])
+            }.padding(20).background(Ice.canvas).presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $showPinned) {
+            NavigationStack {
+                Form {
+                    Section("Money And Jobs") { TextEditor(text: Binding(get: { store.moneyNote }, set: { store.moneyNote = $0 })).frame(minHeight: 110) }
+                    Section("Cruze") { TextEditor(text: Binding(get: { store.cruzeNote }, set: { store.cruzeNote = $0 })).frame(minHeight: 110) }
+                }.navigationTitle("Pinned Notes")
+            }
+        }
+        .sheet(isPresented: $showChecklist) { ChecklistSheet() }
     }
 
     func loadModels() {

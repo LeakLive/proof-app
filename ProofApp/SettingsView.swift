@@ -1,292 +1,202 @@
 import SwiftUI
 
-// Settings, Clean Ice mockup layout: AXIS header, one grouped white
-// card of rows with chevrons, About card. Rows expand to real controls.
 struct SettingsView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
-    var theme: PanelTheme { themes.theme }
-    let accents = ["Blue", "Indigo", "Green", "Orange", "Pink", "Purple", "White"]
     @State private var openSection = ""
+    @AppStorage("lightsPreset") private var lightsPreset = "Ambient"
+    let accents = ["Blue", "Indigo", "Green", "Orange", "Pink", "Purple", "White"]
 
     var body: some View {
-        ZStack {
-            PanelBackground(theme: theme)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ScreenHeader(title: "Settings",
-                                     subtitle: "Make Axis yours.",
-                                     theme: theme)
-                        previewCard
-                        groupedCard
-                        aboutCard
-                        Color.clear.frame(height: 84).id("settingsEnd")
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 14)
-                }
-                .onAppear {
-                    if AxisAudit.state == 9 {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                            proxy.scrollTo("settingsEnd", anchor: .bottom)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 12) {
+                    IceHeader(title: "Settings", subtitle: "Preferences")
+                    HubPill()
+
+                    group("Hub & Connection") {
+                        row("Hub Pairing", store.hubOnline == true ? "Connected" : store.hubReason) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SecureField("Hub Code", text: Binding(get: { store.hubCode }, set: { store.hubCode = $0 }))
+                                    .keyboardType(.numberPad).padding(12)
+                                    .background(RoundedRectangle(cornerRadius: 12).fill(Ice.canvas))
+                                Button("Save And Verify") { store.hubAction("pc_status", label: "PC Status") }
+                                    .font(.system(size: 15, weight: .bold)).foregroundStyle(Ice.blue)
+                                Text(store.hubResult).font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                            }
+                        }
+                        Divider()
+                        row("Network", "Local Wi-Fi · \(store.pcAddress)") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                addressRow("Mini PC", Binding(get: { store.pcAddress }, set: { store.pcAddress = $0 }))
+                                addressRow("TV", Binding(get: { store.tvAddress }, set: { store.tvAddress = $0 }))
+                                addressRow("A16", Binding(get: { store.a16Address }, set: { store.a16Address = $0 }))
+                                addressRow("PS4", Binding(get: { store.ps4Address }, set: { store.ps4Address = $0 }))
+                            }
+                        }
+                        Divider()
+                        row("Sync Mode", "Every 20 Seconds") {
+                            Button("Check All Now") { store.checkAll() }
+                                .font(.system(size: 15, weight: .bold)).foregroundStyle(Ice.blue)
                         }
                     }
-                }
-            }
-        }
-    }
 
-    var previewCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Circle().fill(store.hubOnline == true ? AxisTokens.liveGreen : theme.secondary)
-                    .frame(width: 9, height: 9)
-                Text(store.hubOnline == true ? "Hub · Verified" : store.hubReason)
-                    .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(theme.text)
-                Spacer()
-                Button("Check hub") { store.hubAction("pc_status", label: "PC status") }
-                    .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
-            }
-            Text("Good afternoon, Kayden")
-                .font(AxisTokens.uiFont(24, weight: .bold)).foregroundStyle(theme.text)
-            HStack(spacing: 10) {
-                Text("Axis Brain").font(AxisTokens.uiFont(14, weight: .bold))
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(theme.accent.opacity(0.14)).clipShape(Capsule())
-                    .foregroundStyle(theme.accent)
-                Text(themes.familyRaw + " · " + themes.glassRaw + " · " + themes.densityRaw)
-                    .font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
-            }
-            Text("Connection · Local")
-                .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(theme.secondary)
-        }
-        .padding(18).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
-    }
-
-    var groupedCard: some View {
-        VStack(spacing: 0) {
-            settingRow("Look", themes.familyRaw)
-            if openSection == "Look" { lookControls }
-            divider
-            settingRow("Accent", themes.accentName)
-            if openSection == "Accent" {
-                chipRow(options: accents, selected: themes.accentName) { themes.accentName = $0 }
-                    .padding(.horizontal, 18).padding(.bottom, 16)
-            }
-            divider
-            settingRow("Glass", themes.glassRaw)
-            if openSection == "Glass" {
-                chipRow(options: GlassStyle.allCases.map { $0.rawValue }, selected: themes.glassRaw) { themes.glassRaw = $0 }
-                    .padding(.horizontal, 18).padding(.bottom, 16)
-            }
-            divider
-            settingRow("Motion", themes.hapticsOn ? "Haptics on" : "Haptics off")
-            if openSection == "Motion" { motionControls }
-            divider
-            settingRow("AI", store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel)
-            if openSection == "AI" { aiControls }
-            divider
-            settingRow("Privacy", "Local first")
-            if openSection == "Privacy" {
-                Text("Axis Brain runs on your mini PC. Nothing leaves home unless you tap a cloud action.")
-                    .font(AxisTokens.uiFont(14))
-                    .foregroundStyle(theme.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18).padding(.bottom, 16)
-            }
-            divider
-            settingRow("Hub", store.hubOnline == true ? "Online" : "Not checked")
-            if openSection == "Hub" {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(store.hubResult)
-                        .font(AxisTokens.uiFont(14))
-                        .foregroundStyle(theme.secondary)
-                    Button("Check hub") {
-                        themes.tapSound()
-                        store.hubAction("pc_status", label: "PC status")
+                    group("Device Settings") {
+                        row("Lights Default", lightsPreset) {
+                            chipRow(["Ambient", "Focus", "Night"], selected: lightsPreset) { lightsPreset = $0 }
+                        }
+                        Divider()
+                        row("AI Model", store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                TextField("axis-brain", text: Binding(get: { store.ollamaModel }, set: { store.ollamaModel = $0 }))
+                                    .autocorrectionDisabled().textInputAutocapitalization(.never)
+                                    .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(Ice.canvas))
+                                if !store.availableModels.isEmpty {
+                                    chipRow(store.availableModels, selected: store.ollamaModel) { store.ollamaModel = $0 }
+                                }
+                                Text("Runs Locally On Your Mini PC.").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                            }
+                        }
+                        Divider()
+                        row("Alerts", themes.hapticsOn ? "Haptics On" : "Haptics Off") {
+                            @Bindable var themes = themes
+                            VStack(alignment: .leading, spacing: 10) {
+                                Toggle("Haptics", isOn: $themes.hapticsOn).tint(Ice.blue)
+                                Toggle("Sounds", isOn: $themes.soundsOn).tint(Ice.blue)
+                                Toggle("Automatic Light And Dark", isOn: $themes.autoTheme).tint(Ice.blue)
+                                    .onChange(of: themes.autoTheme) { _ in themes.applyAutoIfNeeded() }
+                            }.font(.system(size: 15))
+                        }
                     }
-                    .font(AxisTokens.uiFont(15, weight: .semibold))
-                    .foregroundStyle(AxisTokens.blue)
+
+                    group("System & Storage") {
+                        row("Diagnostics Log", "View Activity") {
+                            VStack(alignment: .leading, spacing: 6) {
+                                if store.activity.isEmpty { Text("No Activity Yet").foregroundStyle(Ice.secondary) }
+                                ForEach(Array(store.activity.prefix(6).enumerated()), id: \.offset) { _, line in
+                                    Text(line).font(.system(size: 13)).foregroundStyle(Ice.ink).lineLimit(1)
+                                }
+                            }
+                        }
+                        Divider()
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Local Cache").font(.system(size: 15, weight: .semibold)).foregroundStyle(Ice.ink)
+                                Text("Answer Cache · On Phone").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                            }
+                            Spacer()
+                            Button("Clear") { UserDefaults.standard.removeObject(forKey: "axisAnswerCache") }
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Ice.ink)
+                                .padding(.horizontal, 14).padding(.vertical, 7)
+                                .background(Capsule().fill(Ice.ink.opacity(0.06)))
+                        }
+                    }
+
+                    group("App Preferences") {
+                        row("Appearance", themes.familyRaw) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(ThemeFamily.allCases) { family in
+                                    Button {
+                                        themes.familyRaw = family.rawValue
+                                    } label: {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(family.rawValue).font(.system(size: 15, weight: .semibold)).foregroundStyle(Ice.ink)
+                                                Text(family.blurb).font(.system(size: 12)).foregroundStyle(Ice.secondary)
+                                            }
+                                            Spacer()
+                                            if themes.family == family {
+                                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Ice.blue)
+                                            }
+                                        }.padding(.vertical, 6).contentShape(Rectangle())
+                                    }.buttonStyle(.plain)
+                                }
+                                Text("Accent").font(.system(size: 14, weight: .bold)).padding(.top, 8)
+                                chipRow(accents, selected: themes.accentName) { themes.accentName = $0 }
+                                Text("Glass").font(.system(size: 14, weight: .bold)).padding(.top, 8)
+                                chipRow(GlassStyle.allCases.map { $0.rawValue }, selected: themes.glassRaw) { themes.glassRaw = $0 }
+                                Text("Density").font(.system(size: 14, weight: .bold)).padding(.top, 8)
+                                chipRow(Density.allCases.map { $0.rawValue }, selected: themes.densityRaw) { themes.densityRaw = $0 }
+                                Button("Reset To Clean Ice") { themes.reset() }
+                                    .font(.system(size: 15, weight: .bold)).foregroundStyle(Ice.blue).padding(.top, 10)
+                            }
+                        }
+                        Divider()
+                        row("Privacy", "Local First") {
+                            Text("Axis Brain Runs On Your Mini PC. Nothing Leaves Home Unless You Tap A Cloud Action.")
+                                .font(.system(size: 14)).foregroundStyle(Ice.secondary)
+                        }
+                        Divider()
+                        row("Access", "Text Size And VoiceOver") {
+                            Text("Axis Follows Your iPhone Text Size, VoiceOver, And Contrast Settings.")
+                                .font(.system(size: 14)).foregroundStyle(Ice.secondary)
+                        }
+                    }
+
+                    group("Axis Support") {
+                        row("About", "Built For Kayden · Real Status Only") {
+                            Text("Axis Controls Your Lights, Hub, AI, And Daily Life From One Place.")
+                                .font(.system(size: 14)).foregroundStyle(Ice.secondary)
+                        }
+                    }
+                    Color.clear.frame(height: 20).id("settingsEnd")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 18).padding(.bottom, 16)
+                .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
             }
-            divider
-            settingRow("Access", "Text size and VoiceOver")
-            if openSection == "Access" {
-                Text("Axis follows your iPhone text size, VoiceOver, and contrast settings.")
-                    .font(AxisTokens.uiFont(14))
-                    .foregroundStyle(theme.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18).padding(.bottom, 16)
-            }
-        }
-        .panelCard(theme)
-    }
-
-    var divider: some View {
-        Divider().overlay(theme.line).padding(.leading, 18)
-    }
-
-    func settingRow(_ title: String, _ detail: String) -> some View {
-        Button {
-            themes.tapSound()
-            withAnimation(AxisTokens.spring) {
-                openSection = openSection == title ? "" : title
-            }
-        } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(AxisTokens.uiFont(17, weight: .bold))
-                        .foregroundStyle(theme.text)
-                    Text(detail)
-                        .font(AxisTokens.uiFont(14))
-                        .foregroundStyle(theme.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(theme.secondary)
-                    .rotationEffect(.degrees(openSection == title ? 90 : 0))
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    var lookControls: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(ThemeFamily.allCases) { family in
-                pickRow(title: family.rawValue, detail: family.blurb, selected: themes.family == family) {
-                    themes.familyRaw = family.rawValue
-                }
-            }
-            Text("Tint")
-                .font(AxisTokens.uiFont(14, weight: .semibold))
-                .foregroundStyle(theme.text)
-                .padding(.top, 8)
-            chipRow(options: TintChoice.allCases.map { $0.rawValue }, selected: themes.tintRaw) { themes.tintRaw = $0 }
-            Text("Density")
-                .font(AxisTokens.uiFont(14, weight: .semibold))
-                .foregroundStyle(theme.text)
-                .padding(.top, 8)
-            chipRow(options: Density.allCases.map { $0.rawValue }, selected: themes.densityRaw) { themes.densityRaw = $0 }
-            Text("Corners")
-                .font(AxisTokens.uiFont(14, weight: .semibold))
-                .foregroundStyle(theme.text)
-                .padding(.top, 8)
-            chipRow(options: CornerStyle.allCases.map { $0.rawValue }, selected: themes.cornersRaw) { themes.cornersRaw = $0 }
-            Button("Reset to Clean Ice") { themes.reset(); themes.tapSound() }
-                .font(AxisTokens.uiFont(15, weight: .semibold))
-                .foregroundStyle(AxisTokens.blue)
-                .padding(.top, 10)
-        }
-        .padding(.horizontal, 18)
-        .padding(.bottom, 16)
-    }
-
-    var motionControls: some View {
-        @Bindable var themes = themes
-        return VStack(alignment: .leading, spacing: 12) {
-            Toggle("Automatic light and dark", isOn: $themes.autoTheme)
-                .font(AxisTokens.uiFont(15))
-                .foregroundStyle(theme.text)
-                .tint(AxisTokens.blue)
-                .onChange(of: themes.autoTheme) { _ in themes.applyAutoIfNeeded() }
-            Toggle("Sounds", isOn: $themes.soundsOn)
-                .font(AxisTokens.uiFont(15))
-                .foregroundStyle(theme.text)
-                .tint(AxisTokens.blue)
-            Toggle("Haptics", isOn: $themes.hapticsOn)
-                .font(AxisTokens.uiFont(15))
-                .foregroundStyle(theme.text)
-                .tint(AxisTokens.blue)
-        }
-        .padding(.horizontal, 18)
-        .padding(.bottom, 16)
-    }
-
-    var aiControls: some View {
-        @Bindable var store = store
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Model")
-                    .font(AxisTokens.uiFont(15))
-                    .foregroundStyle(theme.text)
-                    .frame(width: 70, alignment: .leading)
-                TextField("axis-brain", text: $store.ollamaModel)
-                    .font(AxisTokens.uiFont(15))
-                    .foregroundStyle(theme.text)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-            }
-            if !store.availableModels.isEmpty {
-                Text("Available models")
-                    .font(AxisTokens.uiFont(14, weight: .semibold))
-                    .foregroundStyle(theme.text)
-                chipRow(options: store.availableModels, selected: store.ollamaModel) { store.ollamaModel = $0 }
-            }
-            Text("Runs locally on your mini PC.")
-                .font(AxisTokens.uiFont(14))
-                .foregroundStyle(theme.secondary)
-        }
-        .padding(.horizontal, 18)
-        .padding(.bottom, 16)
-    }
-
-    var aboutCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Axis")
-                .font(AxisTokens.uiFont(20, weight: .bold))
-                .foregroundStyle(theme.text)
-            Text("Built for Kayden. Real status only.")
-                .font(AxisTokens.uiFont(14))
-                .foregroundStyle(theme.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .panelCard(theme)
-    }
-
-    func pickRow(title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button { themes.tapSound(); action() } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(AxisTokens.uiFont(16, weight: .semibold))
-                        .foregroundStyle(theme.text)
-                    Text(detail)
-                        .font(AxisTokens.uiFont(13))
-                        .foregroundStyle(theme.secondary)
-                }
-                Spacer()
-                if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(AxisTokens.blue)
+            .iceScreen()
+            .onAppear {
+                if AxisAudit.state == 9 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("settingsEnd", anchor: .bottom) }
                 }
             }
-            .padding(.vertical, 7)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 
-    func chipRow(options: [String], selected: String, pick: @escaping (String) -> Void) -> some View {
+    func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        IceCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                content()
+            }
+        }
+    }
+
+    func row<Content: View>(_ title: String, _ detail: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    openSection = openSection == title ? "" : title
+                }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Ice.ink)
+                        Text(detail).font(.system(size: 13)).foregroundStyle(Ice.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Ice.secondary.opacity(0.6))
+                        .rotationEffect(.degrees(openSection == title ? 90 : 0))
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if openSection == title { content() }
+        }
+    }
+
+    func addressRow(_ label: String, _ text: Binding<String>) -> some View {
+        HStack {
+            Text(label).font(.system(size: 14, weight: .semibold)).frame(width: 70, alignment: .leading)
+            TextField(label, text: text).keyboardType(.numbersAndPunctuation)
+                .autocorrectionDisabled().padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Ice.canvas))
+        }
+    }
+
+    func chipRow(_ options: [String], selected: String, pick: @escaping (String) -> Void) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(options, id: \.self) { option in
-                    Button(option) { pick(option) }
-                        .font(AxisTokens.uiFont(14, weight: .semibold))
-                        .foregroundStyle(selected == option ? .white : theme.text)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(selected == option ? AxisTokens.blue : theme.subtle)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(theme.line, lineWidth: 1))
+                    IceChip(title: option, selected: selected == option) { pick(option) }
                 }
             }
         }

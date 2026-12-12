@@ -1,466 +1,154 @@
 import SwiftUI
-import UIKit
 
-// Axis Home, Clean Ice mockup layout: AXIS + date, two-line greeting,
-// bento focal card with Lights/Radar, blue Next Move band, three stat
-// cards, grouped Devices card, slim dock.
 struct HomeView: View {
-    @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @Binding var tab: Int
     @Binding var devicesAnchor: String
     @State private var editingNextMove = false
-    @State private var draftNextMove = ""
     @State private var activityFilter = "All"
-    @State private var selectedActivity: String?
-    var theme: PanelTheme { themes.theme }
+    @AppStorage("lightsOn") private var lightsOn = true
+    @AppStorage("lightsPreset") private var lightsPreset = "Ambient"
+    @AppStorage("focusOn") private var focusOn = false
 
     var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        if hour < 12 { return "Good morning," }
-        if hour < 18 { return "Good afternoon," }
-        return "Good evening,"
+        let h = Calendar.current.component(.hour, from: Date())
+        return h < 12 ? "Good morning," : h < 18 ? "Good afternoon," : "Good evening,"
     }
-
-    var dateText: String {
-        let f = DateFormatter()
-        f.dateFormat = "EEE, MMM d"
-        return f.string(from: Date())
+    var filteredActivity: [String] {
+        store.activity.filter { line in
+            activityFilter == "All" ||
+            (activityFilter == "Hub" && (line.contains("Hub") || line.contains("Mini PC"))) ||
+            (activityFilter == "Devices" && (line.contains("Lights") || line.contains("Ambient") || line.contains("Radar")))
+        }
     }
 
     var body: some View {
-        ZStack {
-            PanelBackground(theme: theme)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    masthead
-                    liveBar
-                    bento
-                    nextMoveBand
-                    statCards
-                    devicesCard
-                    activityCard
-                    lifeRows
-                    Color.clear.frame(height: 84)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
-            }
-            .refreshable { store.checkAll() }
-        }
-        .onAppear { if AxisAudit.state == 6 { draftNextMove = store.nextMove; editingNextMove = true } }
-        .sheet(isPresented: $editingNextMove) {
-            NavigationStack {
-                Form {
-                    Section("Next Move") {
-                        TextField("One clear move", text: $draftNextMove)
-                    }
-                }
-                .navigationTitle("Next Move")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { editingNextMove = false }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
-                            store.nextMove = draftNextMove
-                            Haptics.success()
-                            editingNextMove = false
-                        }
-                    }
-                }
-            }
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
-        }
-    }
-
-    var liveBar: some View {
-        HStack(spacing: 8) {
-            Circle().fill(store.hubOnline == true ? AxisTokens.liveGreen : theme.secondary)
-                .frame(width: 9, height: 9)
-            Text(store.hubCode.isEmpty ? "Add your hub code in Control to connect everything" :
-                 store.hubOnline == true ? "Live. Hub answered in \(store.hubLatencyMs ?? 0) ms." : store.hubReason + ". Checking again soon.")
-                .font(AxisTokens.uiFont(13, weight: .semibold))
-                .foregroundStyle(theme.text)
-            Spacer()
-            if store.hubOnline != true {
-                Button(store.hubCode.isEmpty ? "Add code" : "Retry") {
-                    if store.hubCode.isEmpty {
-                        devicesAnchor = ""; tab = 1
-                    } else {
-                        store.checkAll()
-                    }
-                }
-                .font(AxisTokens.uiFont(12, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(AxisTokens.blue).clipShape(Capsule())
-            }
-            Text(store.updatedText)
-                .font(AxisTokens.uiFont(12))
-                .foregroundStyle(theme.secondary)
-        }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .panelCard(theme)
-    }
-
-    var activityCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Activity")
-                .font(AxisTokens.uiFont(17, weight: .bold))
-                .foregroundStyle(theme.text)
-            HStack(spacing: 8) {
-                ForEach(["All", "Lights", "Radar", "Hub"], id: \.self) { f in
-                    Button(f) { activityFilter = f }
-                        .font(AxisTokens.uiFont(12, weight: .bold))
-                        .foregroundStyle(activityFilter == f ? .white : theme.secondary)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(activityFilter == f ? AxisTokens.blue : theme.subtle)
-                        .clipShape(Capsule())
-                }
-            }
-            let shown = store.activity.filter { activityFilter == "All" || $0.localizedCaseInsensitiveContains(activityFilter) || (activityFilter == "Hub" && $0.localizedCaseInsensitiveContains("Mini PC")) }
-            if shown.isEmpty {
-                Text("Tap Lights, Radar, or Control. What happens shows here.")
-                    .font(AxisTokens.uiFont(14)).foregroundStyle(theme.secondary)
-            } else {
-                ForEach(Array(shown.prefix(4).enumerated()), id: \.offset) { _, line in
-                    Button { selectedActivity = line } label: {
-                        HStack {
-                            Text(line).font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
-                                .lineLimit(2).multilineTextAlignment(.leading)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(theme.secondary)
-                        }
-                    }
-                    .buttonStyle(.axisPress)
-                }
-            }
-        }
-        .padding(18).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
-        .sheet(item: Binding(get: { selectedActivity.map { ActivityItem(text: $0) } },
-                             set: { selectedActivity = $0?.text })) { item in
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Activity").font(AxisTokens.uiFont(22, weight: .bold))
-                Text(item.text).font(AxisTokens.uiFont(16)).foregroundStyle(theme.secondary)
-                Spacer()
-            }
-            .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-            .presentationDetents([.medium])
-        }
-    }
-
-    var masthead: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("AXIS")
-                    .font(AxisTokens.uiFont(13, weight: .semibold))
-                    .tracking(1)
-                    .foregroundStyle(theme.secondary)
-                Spacer()
-                Text(dateText)
-                    .font(AxisTokens.uiFont(14))
-                    .foregroundStyle(theme.secondary)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(greeting)
-                    .font(AxisTokens.uiFont(38, weight: .bold))
-                    .tracking(-0.5)
-                    .foregroundStyle(theme.text)
-                Text("Kayden")
-                    .font(AxisTokens.uiFont(38, weight: .bold))
-                    .tracking(-0.5)
-                    .foregroundStyle(AxisTokens.blue)
-            }
-        }
-    }
-
-    var pcOnline: Bool {
-        guard let pc = store.devices.first(where: { $0.name == "Mini PC" }) else { return false }
-        return store.state(for: pc) == .online
-    }
-
-    var bento: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Button {
-                themes.tapSound()
-                Haptics.select()
-                withAnimation(AxisTokens.spring) { tab = 2 }
-            } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 7) {
-                    Circle().fill(pcOnline ? AxisTokens.liveGreen : theme.secondary.opacity(0.4))
-                        .frame(width: 9, height: 9)
-                    Text("AXIS BRAIN")
-                        .font(AxisTokens.uiFont(12, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(theme.secondary)
-                }
-                Text(pcOnline ? "Ready on your mini PC" : "Tap to ask Axis")
-                    .font(AxisTokens.uiFont(26, weight: .bold))
-                    .tracking(-0.3)
-                    .foregroundStyle(theme.text)
-                Text(pcOnline ? "Local and private" : "Checks your mini PC live")
-                    .font(AxisTokens.uiFont(15, weight: .semibold))
-                    .foregroundStyle(AxisTokens.blue)
-            }
-            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
-            .padding(18)
-            .panelCard(theme)
-            }
-            .buttonStyle(.axisPress)
-            .accessibilityLabel("Axis Brain. Tap to open AI.")
-
+        ScrollView {
             VStack(spacing: 12) {
-                Button {
-                    themes.tapSound()
-                    Haptics.select()
-                    devicesAnchor = "lights"
-                    withAnimation(AxisTokens.spring) { tab = 1 }
-                    store.hubAction("lights_status", label: "Lights")
-                } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "lightbulb")
-                                .font(.system(size: 19, weight: .medium))
-                                .foregroundStyle(Color(red: 1, green: 0.8, blue: 0))
-                            Text("Lights")
-                                .font(AxisTokens.uiFont(18, weight: .bold))
-                                .foregroundStyle(.white)
-                        }
-                        Text(store.lightsConnected == true ? "Connected" : "Tap to control")
-                            .font(AxisTokens.uiFont(13))
-                            .foregroundStyle(.white.opacity(0.65))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("AXIS").font(.system(size: 12, weight: .bold)).tracking(1.2).foregroundStyle(Ice.secondary)
+                        Spacer()
+                        Text(Date(), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(Ice.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .background(AxisTokens.charcoal)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    (Text(greeting + " ").foregroundStyle(Ice.ink) + Text("Kayden").foregroundStyle(Ice.blue))
+                        .font(.system(size: 30, weight: .bold)).padding(.top, 6)
                 }
-                .buttonStyle(.axisPress)
+                HubPill()
 
-                Button {
-                    themes.tapSound()
-                    Haptics.select()
-                    devicesAnchor = "control"
-                    withAnimation(AxisTokens.spring) { tab = 2 }
-                } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "sun.max.fill")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(AxisTokens.indigo)
-                            Text("Brief")
-                                .font(AxisTokens.uiFont(18, weight: .bold))
-                                .foregroundStyle(theme.text)
-                        }
-                        Text("Today · Ask Axis")
-                            .font(AxisTokens.uiFont(13))
-                            .foregroundStyle(theme.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .panelCard(theme)
-                }
-                .buttonStyle(.axisPress)
-            }
-            .frame(width: 132)
-        }
-    }
-
-    var nextMoveBand: some View {
-        Button {
-            draftNextMove = store.nextMove
-            editingNextMove = true
-        } label: {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("NEXT MOVE")
-                        .font(AxisTokens.uiFont(12, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(.white.opacity(0.8))
-                    Text(store.nextMove)
-                        .font(AxisTokens.uiFont(20, weight: .bold))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AxisTokens.blue)
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-        }
-        .buttonStyle(.axisPress)
-        .accessibilityLabel("Next move: \(store.nextMove). Tap to edit.")
-    }
-
-    var statCards: some View {
-        HStack(spacing: 12) {
-            Button { store.pushupsToday += 10; Haptics.tap() } label: {
-                statCard(value: "\(store.pushupsToday)", label: "Pushups · Log +10")
-            }
-            .buttonStyle(.axisPress)
-            statCard(value: "\(store.pushupGoal)", label: "Daily goal")
-            statCard(value: "Hub", label: store.hubOnline == true ? "Online" : store.hubOnline == false ? "No answer" : "Tap Check all")
-        }
-    }
-
-    func statCard(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value)
-                .font(AxisTokens.uiFont(30, weight: .bold))
-                .tracking(-0.5)
-                .foregroundStyle(theme.text)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(AxisTokens.uiFont(13))
-                .foregroundStyle(theme.secondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-        .padding(16)
-        .panelCard(theme)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value)")
-    }
-
-    // Mockup order and subtitles, honest live status on the right.
-    var homeDevices: [(String, String, String)] {
-        [
-            ("Mini PC", "desktopcomputer", "Hub + Ollama"),
-            ("iPhone", "iphone", "This phone"),
-            ("TV", "tv", "Vizio"),
-            ("A16", "square.grid.2x2.fill", "Kayden Home"),
-        ]
-    }
-
-    var devicesCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Devices")
-                    .font(AxisTokens.uiFont(22, weight: .bold))
-                    .foregroundStyle(theme.text)
-                Spacer()
-                Button("Check all") {
-                    themes.tapSound()
-                    store.checkAll()
-                }
-                .font(AxisTokens.uiFont(14, weight: .semibold))
-                .foregroundStyle(AxisTokens.blue)
-            }
-            .padding(.bottom, 12)
-
-            VStack(spacing: 0) {
-                ForEach(Array(homeDevices.enumerated()), id: \.offset) { index, item in
-                    let device = store.devices.first(where: { $0.name == item.0 })
-                    let state = device.map { store.state(for: $0) } ?? .unknown
-                    Button {
-                        themes.tapSound()
-                        if let device { store.check(device) }
-                    } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: item.1)
-                                .font(.system(size: 22, weight: .regular))
-                                .foregroundStyle(AxisTokens.blue)
-                                .frame(width: 34)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.0)
-                                    .font(AxisTokens.uiFont(17, weight: .semibold))
-                                    .foregroundStyle(theme.text)
-                                Text(item.2)
-                                    .font(AxisTokens.uiFont(13))
-                                    .foregroundStyle(theme.secondary)
+                IceCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Ask Axis").font(.system(size: 19, weight: .bold)).foregroundStyle(Ice.ink)
+                                Text("Local Brain · Ready").font(.system(size: 13)).foregroundStyle(Ice.secondary)
                             }
                             Spacer()
-                            Text(state == .unknown ? "Check" : state.label)
-                                .font(AxisTokens.uiFont(14, weight: .medium))
-                                .foregroundStyle(state == .online ? AxisTokens.liveGreen : theme.secondary)
+                            Image(systemName: "sparkles").font(.system(size: 20, weight: .semibold)).foregroundStyle(Ice.blue)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 13)
-                        .contentShape(Rectangle())
+                        Button { tab = 2 } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "text.bubble").foregroundStyle(Ice.blue)
+                                Text("Ask or run command...").font(.system(size: 14)).foregroundStyle(Ice.secondary)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 14).stroke(Ice.ink.opacity(0.12), lineWidth: 1))
+                        }.buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(item.0), \(state.label). Tap to check.")
-                    if index < homeDevices.count - 1 {
-                        Divider().overlay(theme.line).padding(.leading, 64)
+                }
+
+                HStack(spacing: 12) {
+                    Button { devicesAnchor = "lights"; tab = 1 } label: {
+                        IceCard(dark: lightsOn) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack { Spacer(); Image(systemName: "lightbulb.fill").font(.system(size: 22)).foregroundStyle(.yellow) }
+                                Text("Lights").font(.system(size: 18, weight: .bold)).foregroundStyle(lightsOn ? .white : Ice.ink)
+                                Text("\(lightsPreset) · \(lightsOn ? "On" : "Off")").font(.system(size: 13))
+                                    .foregroundStyle(lightsOn ? .white.opacity(0.7) : Ice.secondary)
+                            }.frame(minHeight: 74, alignment: .bottomLeading)
+                        }
+                    }.buttonStyle(.plain)
+                    Button { tab = 2 } label: {
+                        IceCard {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack { Spacer(); Image(systemName: "sun.max.fill").font(.system(size: 20)).foregroundStyle(Ice.blue) }
+                                Text("Brief").font(.system(size: 18, weight: .bold)).foregroundStyle(Ice.ink)
+                                Text("Today · Ask Axis").font(.system(size: 13)).foregroundStyle(Ice.secondary)
+                            }.frame(minHeight: 74, alignment: .bottomLeading)
+                        }
+                    }.buttonStyle(.plain)
+                }
+
+                Button { editingNextMove = true } label: {
+                    IceCard(blue: true) {
+                        HStack(spacing: 14) {
+                            Image(systemName: "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(.white)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Next Move").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
+                                Text(store.nextMove.hasPrefix("Tap to set") ? "Tap to set focus" : store.nextMove)
+                                    .font(.system(size: 14)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                        }
+                    }
+                }.buttonStyle(.plain)
+
+                HStack(spacing: 12) {
+                    IceCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Pushups").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                            Button { store.pushupsToday += 10; Haptics.tap(); store.logActivity("Pushups · +10") } label: {
+                                Text("\(store.pushupsToday) · Log +10").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ice.ink)
+                                    .padding(.horizontal, 12).padding(.vertical, 7)
+                                    .background(Capsule().fill(Ice.ink.opacity(0.06)))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    IceCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Focus").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                            Button { focusOn.toggle(); Haptics.tap() } label: {
+                                Text(focusOn ? "Active · Pause" : "Ready · Start").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ice.ink)
+                                    .padding(.horizontal, 12).padding(.vertical, 7)
+                                    .background(Capsule().fill(Ice.ink.opacity(0.06)))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                IceCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("Recent Activity").font(.system(size: 17, weight: .bold)).foregroundStyle(Ice.ink)
+                            Spacer()
+                            HStack(spacing: 2) {
+                                ForEach(["All", "Hub", "Devices"], id: \.self) { f in
+                                    Button(f) { activityFilter = f }
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(activityFilter == f ? Ice.blue : Ice.secondary)
+                                        .padding(.horizontal, 10).padding(.vertical, 5)
+                                        .background(Capsule().fill(activityFilter == f ? Ice.card : Color.clear))
+                                }
+                            }.padding(3).background(Capsule().fill(Ice.ink.opacity(0.06)))
+                        }
+                        if filteredActivity.isEmpty {
+                            Text("No Activity Yet · Tap Lights Or Ask Axis").font(.system(size: 14)).foregroundStyle(Ice.secondary)
+                        } else {
+                            ForEach(Array(filteredActivity.prefix(4).enumerated()), id: \.offset) { i, line in
+                                if i > 0 { Divider() }
+                                Text(line).font(.system(size: 14, weight: .medium)).foregroundStyle(Ice.ink).lineLimit(1)
+                            }
+                        }
                     }
                 }
             }
-            .panelCard(theme)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 110)
         }
-    }
-
-    var lifeRows: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            lifeRow(icon: "briefcase", title: "Money and Jobs",
-                    detail: store.moneyNote.isEmpty ? "No note yet. Add one in Life." : store.moneyNote)
-            Divider().overlay(theme.line)
-            lifeRow(icon: "car", title: "Cruze",
-                    detail: store.cruzeNote.isEmpty ? "No note yet. Add one in Life." : store.cruzeNote)
-            Divider().overlay(theme.line)
-            HStack(spacing: 14) {
-                Image(systemName: "figure.strengthtraining.traditional")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(AxisTokens.blue)
-                    .frame(width: 24)
-                Text("Pushups")
-                    .font(AxisTokens.uiFont(16, weight: .medium))
-                    .foregroundStyle(theme.text)
-                Spacer()
-                Button("+10") {
-                    themes.tapSound()
-                    Haptics.tap()
-                    withAnimation(AxisTokens.spring) { store.pushupsToday += 10 }
-                }
-                .font(AxisTokens.uiFont(14, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(AxisTokens.blue)
-                .clipShape(Capsule())
-            }
-            .padding(.vertical, 14)
-        }
-    }
-
-    func lifeRow(icon: String, title: String, detail: String) -> some View {
-        Button {
-            themes.tapSound()
-            withAnimation(AxisTokens.spring) { tab = 3 }
-        } label: {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(AxisTokens.blue)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(AxisTokens.uiFont(16, weight: .medium))
-                    .foregroundStyle(theme.text)
-                Text(detail)
-                    .font(AxisTokens.uiFont(13))
-                    .foregroundStyle(theme.secondary)
-                    .lineLimit(1)
-            }
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(theme.secondary)
-        }
-        .padding(.vertical, 14)
-        .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        .iceScreen()
+        .sheet(isPresented: $editingNextMove) { NextMoveSheet() }
+        .onAppear { if AxisAudit.state == 6 { editingNextMove = true } }
     }
 }
-
-struct ActivityItem: Identifiable { let text: String; var id: String { text } }
