@@ -22,6 +22,15 @@ struct DevicesView: View {
                         ScreenHeader(title: "Devices",
                                      subtitle: "Tap any device to check it live.",
                                      theme: theme)
+                        HStack(spacing: 10) {
+                            Circle().fill(store.hubOnline == true ? Color.green : Color.orange).frame(width: 10, height: 10)
+                            Text(store.hubOnline == true ? "Hub connected · \(store.hubLatencyMs ?? 0) ms" : store.hubReason)
+                                .font(AxisTokens.uiFont(14, weight: .bold)).foregroundStyle(theme.text)
+                            Spacer()
+                            Button("Retry ping") { store.checkAll() }
+                                .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
+                        }
+                        .padding(14).panelCard(theme)
                         ForEach(store.devices) { device in
                             deviceCard(device)
                         }
