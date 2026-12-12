@@ -59,6 +59,17 @@ struct DevicesView: View {
                             .foregroundStyle(AxisTokens.blue)
                         }
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Scenes").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
+                            HStack(spacing: 10) {
+                                Button("Ambient") { store.hubAction("lights_scene", label: "Ambient", params: ["scene": "ambient"]) }
+                                Button("Calm") { store.hubAction("lights_scene", label: "Calm", params: ["scene": "calm"]) }
+                                Button("Focus") { store.hubAction("lights_scene", label: "Focus", params: ["scene": "focus"]) }
+                                Button("Off") { store.hubAction("lights_scene", label: "Off", params: ["scene": "off"]) }
+                            }
+                            .font(AxisTokens.uiFont(14, weight: .bold)).foregroundStyle(AxisTokens.blue)
+                        }
+                        .padding(16).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
                         ForEach(store.devices) { device in
                             deviceCard(device)
                         }
