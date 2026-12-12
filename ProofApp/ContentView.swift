@@ -126,7 +126,7 @@ struct HomeView: View {
                     .font(AxisTokens.uiFont(15, weight: .semibold))
                     .foregroundStyle(AxisTokens.blue)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
             .padding(18)
             .panelCard(theme)
             }
@@ -242,7 +242,7 @@ struct HomeView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
         .padding(16)
         .panelCard(theme)
         .accessibilityElement(children: .combine)

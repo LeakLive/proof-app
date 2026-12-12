@@ -111,7 +111,7 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(AxisTokens.uiFont(19, weight: .bold))
+                        .font(AxisTokens.uiFont(17, weight: .bold))
                         .foregroundStyle(theme.text)
                     Text(detail)
                         .font(AxisTokens.uiFont(14))
@@ -124,7 +124,7 @@ struct SettingsView: View {
                     .rotationEffect(.degrees(openSection == title ? 90 : 0))
             }
             .padding(.horizontal, 18)
-            .padding(.vertical, 16)
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

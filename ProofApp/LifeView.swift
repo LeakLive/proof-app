@@ -111,7 +111,7 @@ struct LifeView: View {
                 .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.secondary)
         }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
         .padding(18)
         .panelCard(theme)
     }
