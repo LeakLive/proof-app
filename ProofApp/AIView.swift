@@ -20,7 +20,7 @@ struct AIView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.98, green: 0.976, blue: 0.961).ignoresSafeArea()
+            Color(red: 0.976, green: 0.973, blue: 0.965).ignoresSafeArea()
             VStack(spacing: 10) {
                 HStack {
                     ScreenHeader(title: "AI", subtitle: status, theme: theme)
@@ -44,12 +44,12 @@ struct AIView: View {
                                 HStack {
                                     if message.role == "user" { Spacer() }
                                     Text(message.text.isEmpty ? "Thinking..." : message.text)
-                                        .font(message.role == "user" ? .system(size: 15, design: .rounded) : .system(size: 16, design: .serif))
+                                        .font(message.role == "user" ? .system(size: 16) : .system(size: 17, design: .serif))
                                         .foregroundStyle(Color(red: 0.12, green: 0.12, blue: 0.11))
-                                        .lineSpacing(4)
+                                        .lineSpacing(5)
                                         .padding(message.role == "user" ? 12 : 2)
-                                        .background(message.role == "user" ? Color(red: 0.91, green: 0.90, blue: 0.86) : Color.clear)
-                                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                                        .background(message.role == "user" ? Color(red: 0.945, green: 0.937, blue: 0.918) : Color.clear)
+                                        .clipShape(RoundedRectangle(cornerRadius: 20))
                                         .contextMenu {
                                             Button("Copy", systemImage: "doc.on.doc") {
                                                 UIPasteboard.general.string = message.text
@@ -74,8 +74,21 @@ struct AIView: View {
                     }
                 }
 
+                HStack {
+                    Text(store.ollamaModel)
+                        .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color.white)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(Color.black.opacity(0.08), lineWidth: 0.5))
+                    Spacer()
+                    Text(busy ? "Thinking" : "Ready")
+                        .font(.system(size: 13, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 16)
                 HStack(spacing: 10) {
-                    TextField("Ask your panel", text: $input, axis: .vertical)
+                    TextField("Ask Axis...", text: $input, axis: .vertical)
                         .font(.system(size: 15, design: .rounded))
                         .foregroundStyle(theme.text)
                         .lineLimit(1...4)
