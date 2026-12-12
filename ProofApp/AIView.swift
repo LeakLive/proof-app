@@ -20,7 +20,7 @@ struct AIView: View {
 
     var body: some View {
         ZStack {
-            PanelBackground(theme: theme)
+            Color(red: 0.98, green: 0.976, blue: 0.961).ignoresSafeArea()
             VStack(spacing: 10) {
                 HStack {
                     ScreenHeader(title: "AI", subtitle: status, theme: theme)
@@ -43,13 +43,13 @@ struct AIView: View {
                             ForEach(messages) { message in
                                 HStack {
                                     if message.role == "user" { Spacer() }
-                                    Text(message.text)
-                                        .font(.system(size: 14, design: .rounded))
-                                        .foregroundStyle(message.role == "user" ? .white : theme.text)
-                                        .padding(12)
-                                        .background(message.role == "user" ? theme.accent : theme.card)
-                                        .clipShape(RoundedRectangle(cornerRadius: theme.radius))
-                                        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
+                                    Text(message.text.isEmpty ? "Thinking..." : message.text)
+                                        .font(message.role == "user" ? .system(size: 15, design: .rounded) : .system(size: 16, design: .serif))
+                                        .foregroundStyle(Color(red: 0.12, green: 0.12, blue: 0.11))
+                                        .lineSpacing(4)
+                                        .padding(message.role == "user" ? 12 : 2)
+                                        .background(message.role == "user" ? Color(red: 0.91, green: 0.90, blue: 0.86) : Color.clear)
+                                        .clipShape(RoundedRectangle(cornerRadius: 16))
                                         .contextMenu {
                                             Button("Copy", systemImage: "doc.on.doc") {
                                                 UIPasteboard.general.string = message.text
@@ -86,7 +86,7 @@ struct AIView: View {
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 32))
-                            .foregroundStyle(theme.accent)
+                            .foregroundStyle(Color(red: 0.85, green: 0.47, blue: 0.34))
                     }
                     .disabled(busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -150,7 +150,7 @@ struct AIView: View {
             busy = false
             return
         }
-        let system = "You are Kaydens Axis AI. Plain, short, direct. Ask before anything that spends money, deletes, sends, or cannot be undone."
+        let system = "You are Kaydens Axis AI, architect type responses. Lead with the answer. Plan first in plain words: structure, files, edge cases. Then clean steps, then proof. Short, scannable, no filler. Ask before anything that spends money, deletes, sends, or cannot be undone."
         let payload: [String: Any] = [
             "model": store.ollamaModel,
             "stream": true,
