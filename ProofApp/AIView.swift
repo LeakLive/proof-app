@@ -94,6 +94,19 @@ struct AIView: View {
                 .padding(.bottom, 96)
             }
         }
+        .onAppear { prewarm() }
+    }
+
+    func prewarm() {
+        guard let url = URL(string: "http://\(store.pcAddress):11434/api/generate") else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "model": store.ollamaModel, "prompt": "", "stream": false, "keep_alive": -1,
+        ])
+        URLSession.shared.dataTask(with: request).resume()
     }
 
     func checkConnection() {
@@ -120,17 +133,28 @@ struct AIView: View {
         guard !text.isEmpty else { return }
         input = ""
         messages.append(ChatMessage(role: "user", text: text))
-        busy = true
-
-        guard let url = URL(string: "http://\(store.pcAddress):11434/api/chat") else {
-            busy = false
-            messages.append(ChatMessage(role: "assistant", text: "Bad PC address. Fix it in Devices, then try again."))
+        // Instant on the phone: simple answers never wait on the PC.
+        let lower = text.lowercased()
+        if lower.contains("pushup") {
+            messages.append(ChatMessage(role: "assistant", text: "Pushups today: \(store.pushupsToday) of \(store.pushupGoal)."))
             return
         }
-        let system = "You are Kayden's panel AI inside his own control panel app. Be plain, short, and direct. Help with his devices, money and jobs, body and pushups, and his Cruze. Never claim a device is online unless told. Ask before anything that spends money, deletes, or cannot be undone."
+        if lower.contains("next move") {
+            messages.append(ChatMessage(role: "assistant", text: "Next move: \(store.nextMove)"))
+            return
+        }
+        busy = true
+        let replyID = UUID()
+        messages.append(ChatMessage(id: replyID, role: "assistant", text: ""))
+        guard let url = URL(string: "http://\(store.pcAddress):11434/api/chat") else {
+            busy = false
+            return
+        }
+        let system = "You are Kaydens Axis AI. Plain, short, direct. Ask before anything that spends money, deletes, sends, or cannot be undone."
         let payload: [String: Any] = [
             "model": store.ollamaModel,
-            "stream": false,
+            "stream": true,
+            "keep_alive": -1,
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": text],
@@ -141,25 +165,34 @@ struct AIView: View {
         request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
-
-        URLSession.shared.dataTask(with: request) { data, _, error in
-            DispatchQueue.main.async {
-                busy = false
-                if let error = error {
-                    messages.append(ChatMessage(role: "assistant", text: "I could not reach Ollama on your mini PC. \(error.localizedDescription) Check the PC is on, Ollama is running, and it listens on the network."))
+        Task {
+            do {
+                let (bytes, _) = try await URLSession.shared.bytes(for: request)
+                var full = ""
+                for try await line in bytes.lines {
+                    guard let data = line.data(using: .utf8),
+                          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let message = json["message"] as? [String: Any],
+                          let chunk = message["content"] as? String else { continue }
+                    full += chunk
+                    let snapshot = full
+                    await MainActor.run {
+                        if let index = messages.firstIndex(where: { $0.id == replyID }) {
+                            messages[index].text = snapshot
+                        }
+                        status = "Connected. Model: \(store.ollamaModel)"
+                    }
+                }
+                await MainActor.run { busy = false }
+            } catch {
+                await MainActor.run {
+                    busy = false
+                    if let index = messages.firstIndex(where: { $0.id == replyID }), messages[index].text.isEmpty {
+                        messages[index].text = "I could not reach axis-brain on your mini PC. Check the PC is on and Ollama is running."
+                    }
                     status = "Not connected"
-                    return
                 }
-                guard let data = data,
-                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let message = json["message"] as? [String: Any],
-                      let content = message["content"] as? String else {
-                    messages.append(ChatMessage(role: "assistant", text: "Ollama answered, but I could not read it. The model name in Settings may be wrong. Current model: \(store.ollamaModel)"))
-                    return
-                }
-                status = "Connected. Model: \(store.ollamaModel)"
-                messages.append(ChatMessage(role: "assistant", text: content))
             }
-        }.resume()
+        }
     }
 }
