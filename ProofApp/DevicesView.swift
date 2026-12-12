@@ -442,7 +442,7 @@ extension DevicesView {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(theme.surface)
+            .background(theme.card)
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.line, lineWidth: 1))
         }
