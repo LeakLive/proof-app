@@ -102,7 +102,7 @@ struct AIView: View {
                             }
                             if messages.count == 1 && !busy {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    ForEach(["What devices are online?", "Set lights to calm", "What is my next move?"], id: \.self) { prompt in
+                                    ForEach(["What devices are online?", "Set lights to calm", "What is my next move?", "Check hub", "Who is awake?", "Lights status"], id: \.self) { prompt in
                                         Button { input = prompt; send() } label: {
                                             HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)) }
                                                 .foregroundStyle(ink).padding(.horizontal, 20).padding(.vertical, 17)
