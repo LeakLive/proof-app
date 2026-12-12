@@ -3,18 +3,20 @@ import Observation
 import AudioToolbox
 import LiquidGlassKit
 
-// Axis design tokens: the single source of truth for color, radius, spacing,
-// type, and motion. Warm parchment and charcoal surfaces, one terracotta accent,
-// editorial serif for assistant/editorial text, sans for UI, mono for code/status.
+// Axis Clean Ice tokens: one source of truth. Professional Apple 2026/27:
+// clean ice canvas, white cards, system blue, indigo for AI/Radar, SF Rounded.
 enum AxisTokens {
     // Color
-    static let parchment = Color(red: 249/255, green: 248/255, blue: 246/255) // #F9F8F6
+    static let parchment = Color(red: 245/255, green: 247/255, blue: 250/255) // Clean Ice #F5F7FA
     static let surface = Color(red: 1, green: 1, blue: 1) // #FFFFFF
-    static let subtle = Color(red: 241/255, green: 239/255, blue: 234/255) // #F1EFEA
-    static let charcoal = Color(red: 18/255, green: 18/255, blue: 19/255) // #121213
-    static let code = Color(red: 20/255, green: 20/255, blue: 19/255) // #141413
-    static let elevated = Color(red: 28/255, green: 28/255, blue: 30/255) // #1C1C1E
-    static let terracotta = Color(red: 217/255, green: 119/255, blue: 87/255) // #D97757
+    static let subtle = Color(red: 234/255, green: 240/255, blue: 247/255) // #EAF0F7
+    static let charcoal = Color(red: 17/255, green: 22/255, blue: 29/255) // Ink #11161D
+    static let code = Color(red: 10/255, green: 13/255, blue: 20/255) // Dark #0A0D14
+    static let elevated = Color(red: 21/255, green: 27/255, blue: 38/255) // #151B26
+    static let terracotta = Color(red: 0, green: 122/255, blue: 1) // System Blue #007AFF
+    static let blue = terracotta
+    static let indigo = Color(red: 88/255, green: 86/255, blue: 214/255) // #5856D6
+    static let liveGreen = Color(red: 48/255, green: 209/255, blue: 88/255)
     static let deepRed = Color(red: 160/255, green: 2/255, blue: 0) // LED strip red
     static let hairlineLight = charcoal.opacity(0.08)
     static let hairlineDark = parchment.opacity(0.12)
@@ -22,7 +24,7 @@ enum AxisTokens {
     // Radius
     static let composerRadius: CGFloat = 26
     static let bubbleRadius: CGFloat = 20
-    static let cardRadius: CGFloat = 16
+    static let cardRadius: CGFloat = 20
     static let controlRadius: CGFloat = 12
 
     // Spacing, 4pt grid
@@ -35,13 +37,13 @@ enum AxisTokens {
     static let space32: CGFloat = 32
 
     // Type
-    static let assistantFont = Font.system(size: 17, design: .serif)
+    static let assistantFont = Font.system(size: 17, design: .rounded)
     static let codeFont = Font.system(size: 13, design: .monospaced)
     static func uiFont(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        .system(size: size, weight: weight, design: .rounded)
     }
     static func serifFont(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .serif)
+        .system(size: size, weight: weight, design: .rounded)
     }
     static func monoFont(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .monospaced)
@@ -66,15 +68,15 @@ extension ButtonStyle where Self == AxisPressStyle {
 }
 
 enum ThemeFamily: String, CaseIterable, Identifiable {
-    case cleanLight = "Clean Light"
+    case cleanLight = "Clean Ice"
     case lightDense = "Light Dense"
     case lightWarm = "Light Warm"
     case pureBlack = "Pure Black"
     case blackTiles = "Black Tiles"
     case blackLines = "Black Lines"
     case frostedGlass = "Frosted Glass"
-    case axisLayered = "Axis Layered"
-    case axisBento = "Axis Bento"
+    case axisLayered = "Clean Ice Layered"
+    case axisBento = "Clean Ice Bento"
     var id: String { rawValue }
     var isDark: Bool {
         switch self {
@@ -84,15 +86,15 @@ enum ThemeFamily: String, CaseIterable, Identifiable {
     }
     var blurb: String {
         switch self {
-        case .cleanLight: return "Soft glass cards, calm and clean"
+        case .cleanLight: return "White cards on clean ice"
         case .lightDense: return "Smaller, tighter, more on screen"
-        case .lightWarm: return "Cream, pills, cozy and smooth"
+        case .lightWarm: return "Soft light surfaces"
         case .pureBlack: return "Pure black, solid cards, no glow"
         case .blackTiles: return "Pure black icon tiles"
         case .blackLines: return "Pure black, thin lines, lots of space"
-        case .frostedGlass: return "Frosted tinted glass, warm and soft"
-        case .axisLayered: return "Layered glass, mesh depth, subtle color"
-        case .axisBento: return "Bento tiles, subtle professional color"
+        case .frostedGlass: return "Frosted glass in the dark"
+        case .axisLayered: return "Clean Ice with layered depth"
+        case .axisBento: return "Clean Ice bento tiles"
         }
     }
 }
@@ -192,7 +194,7 @@ final class ThemeStore {
         tintRaw = d.string(forKey: "tintChoice") ?? TintChoice.none.rawValue
         densityRaw = d.string(forKey: "density") ?? Density.regular.rawValue
         cornersRaw = d.string(forKey: "corners") ?? CornerStyle.soft.rawValue
-        accentName = d.string(forKey: "accentName") ?? "Terracotta"
+        accentName = d.string(forKey: "accentName") ?? "Blue"
         if !d.bool(forKey: "axisDesignV4") {
             d.set(true, forKey: "axisDesignV4")
             familyRaw = ThemeFamily.axisLayered.rawValue
@@ -208,14 +210,27 @@ final class ThemeStore {
             accentName = "Deep Red"
             d.set("Deep Red", forKey: "accentName")
         }
+        if !d.bool(forKey: "axisCleanIceV1") {
+            // Kayden picked Clean Ice. Replace premium look fully, clean formatting.
+            d.set(true, forKey: "axisCleanIceV1")
+            d.set(true, forKey: "autoTheme")
+            familyRaw = ThemeFamily.cleanLight.rawValue
+            d.set(ThemeFamily.cleanLight.rawValue, forKey: "themeFamily")
+            glassRaw = GlassStyle.frosted.rawValue
+            d.set(GlassStyle.frosted.rawValue, forKey: "glassStyle")
+            accentName = "Blue"
+            d.set("Blue", forKey: "accentName")
+            cornersRaw = CornerStyle.soft.rawValue
+            d.set(CornerStyle.soft.rawValue, forKey: "corners")
+        }
         if !d.bool(forKey: "axisClaudeV1") {
             // One-time design migration: terracotta accent, solid surface cards.
             // Family and every other choice the user made stay untouched.
             d.set(true, forKey: "axisClaudeV1")
-            accentName = "Terracotta"
-            d.set("Terracotta", forKey: "accentName")
-            glassRaw = GlassStyle.solid.rawValue
-            d.set(GlassStyle.solid.rawValue, forKey: "glassStyle")
+            accentName = "Blue"
+            d.set("Blue", forKey: "accentName")
+            glassRaw = GlassStyle.frosted.rawValue
+            d.set(GlassStyle.frosted.rawValue, forKey: "glassStyle")
         }
         soundsOn = d.object(forKey: "soundsOn") as? Bool ?? true
         autoTheme = d.bool(forKey: "autoTheme")
@@ -228,14 +243,16 @@ final class ThemeStore {
     var family: ThemeFamily { ThemeFamily(rawValue: familyRaw) ?? .pureBlack }
     var accent: Color {
         switch accentName {
-        case "Terracotta": return AxisTokens.terracotta
+        case "Blue": return AxisTokens.blue
+        case "Indigo": return AxisTokens.indigo
+        case "Terracotta": return AxisTokens.blue
         case "Deep Red": return AxisTokens.deepRed
         case "Pink": return Color(red: 1.0, green: 0.22, blue: 0.37)
         case "Green": return Color(red: 0.20, green: 0.78, blue: 0.35)
         case "Orange": return Color(red: 1.0, green: 0.58, blue: 0.0)
         case "Purple": return Color(red: 0.69, green: 0.32, blue: 0.87)
         case "White": return family.isDark ? .white : .black
-        default: return AxisTokens.terracotta
+        default: return AxisTokens.blue
         }
     }
     var theme: PanelTheme {
@@ -253,15 +270,15 @@ final class ThemeStore {
         let hour = Calendar.current.component(.hour, from: Date())
         let wantDark = hour >= 20 || hour < 8
         if wantDark && !family.isDark { familyRaw = ThemeFamily.pureBlack.rawValue }
-        if !wantDark && family.isDark { familyRaw = ThemeFamily.axisLayered.rawValue }
+        if !wantDark && family.isDark { familyRaw = ThemeFamily.cleanLight.rawValue }
     }
     func reset() {
-        familyRaw = ThemeFamily.axisLayered.rawValue
-        glassRaw = GlassStyle.solid.rawValue
+        familyRaw = ThemeFamily.cleanLight.rawValue
+        glassRaw = GlassStyle.frosted.rawValue
         tintRaw = TintChoice.none.rawValue
         densityRaw = Density.regular.rawValue
         cornersRaw = CornerStyle.soft.rawValue
-        accentName = "Terracotta"
+        accentName = "Blue"
     }
     func tapSound() {
         guard soundsOn else { return }
@@ -317,18 +334,15 @@ struct ScreenHeader: View {
     let theme: PanelTheme
     var body: some View {
         VStack(alignment: .leading, spacing: AxisTokens.space4) {
-            Rectangle().fill(theme.accent).frame(width: 24, height: 2)
-            Text("AXIS")
-                .font(AxisTokens.monoFont(11, weight: .semibold))
-                .tracking(3)
-                .foregroundStyle(theme.secondary)
             Text(title)
-                .font(AxisTokens.serifFont(34, weight: .semibold))
+                .font(AxisTokens.uiFont(32, weight: .bold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.text)
-            Text(subtitle)
-                .font(AxisTokens.uiFont(13))
-                .foregroundStyle(theme.secondary)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(AxisTokens.uiFont(15))
+                    .foregroundStyle(theme.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

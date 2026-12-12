@@ -19,17 +19,17 @@ enum CheckState: Equatable {
     case offline
     var label: String {
         switch self {
-        case .unknown: return "Not checked"
+        case .unknown: return "Not Checked"
         case .checking: return "Checking"
         case .online: return "Online"
-        case .offline: return "No answer"
+        case .offline: return "No Answer"
         }
     }
     var color: Color {
         switch self {
         case .online: return Color(red: 0.18, green: 0.45, blue: 0.28)
         case .checking: return AxisTokens.terracotta
-        case .offline: return AxisTokens.deepRed
+        case .offline: return Color(red: 142/255, green: 142/255, blue: 147/255)
         case .unknown: return .gray
         }
     }
@@ -50,7 +50,7 @@ final class PanelStore {
     var checks: [String: CheckState] = [:]
     var lastChecked: Date?
     var hubCode: String { didSet { save("hubCode", hubCode) } }
-    var hubResult: String = "Hub not checked yet. Your mini PC runs the hub, Axis sends it safe actions."
+    var hubResult: String = "Hub Not Checked Yet"
     var hubBusy = false
     var availableModels: [String] = []
 

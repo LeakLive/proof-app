@@ -4,7 +4,7 @@ struct SettingsView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
-    let accents = ["Terracotta", "Deep Red", "Blue", "Pink", "Green", "Orange", "Purple", "White"]
+    let accents = ["Blue", "Indigo", "Green", "Orange", "Pink", "Purple", "White"]
 
     var body: some View {
         @Bindable var store = store
@@ -15,12 +15,12 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     ScreenHeader(title: "Settings",
-                                 subtitle: "Day parchment, night black glass. Changes apply live.",
+                                 subtitle: "",
                                  theme: theme)
 
                     preview
 
-                    section("Style family") {
+                    section("Appearance") {
                         ForEach(ThemeFamily.allCases) { family in
                             pickRow(title: family.rawValue, detail: family.blurb, selected: themes.family == family) {
                                 themes.familyRaw = family.rawValue
@@ -30,7 +30,7 @@ struct SettingsView: View {
 
                     section("Glass") {
                         chipRow(options: GlassStyle.allCases.map { $0.rawValue }, selected: themes.glassRaw) { themes.glassRaw = $0 }
-                        Text("Solid, frosted, or tinted glass on every card.")
+                        Text("")
                             .font(AxisTokens.uiFont(12))
                             .foregroundStyle(theme.secondary)
                     }
@@ -43,7 +43,7 @@ struct SettingsView: View {
                         chipRow(options: accents, selected: themes.accentName) { themes.accentName = $0 }
                     }
 
-                    section("Size and shape") {
+                    section("Layout") {
                         Text("Density")
                             .font(AxisTokens.uiFont(13, weight: .semibold))
                             .foregroundStyle(theme.text)
@@ -54,25 +54,25 @@ struct SettingsView: View {
                         chipRow(options: CornerStyle.allCases.map { $0.rawValue }, selected: themes.cornersRaw) { themes.cornersRaw = $0 }
                     }
 
-                    section("Auto theme") {
-                        Toggle("Light in the day, black at night", isOn: $themes.autoTheme)
+                    section("Automatic") {
+                        Toggle("Automatic Light and Dark", isOn: $themes.autoTheme)
                             .font(AxisTokens.uiFont(14))
                             .foregroundStyle(theme.text)
                             .tint(theme.accent)
                             .onChange(of: themes.autoTheme) { _ in themes.applyAutoIfNeeded() }
-                        Toggle("Subtle sounds", isOn: $themes.soundsOn)
+                        Toggle("Sounds", isOn: $themes.soundsOn)
                             .font(AxisTokens.uiFont(14))
                             .foregroundStyle(theme.text)
                             .tint(theme.accent)
                     }
 
-                    section("Reset look") {
-                        Button("Back to Axis defaults") { themes.reset(); themes.tapSound() }
+                    section("Reset") {
+                        Button("Reset to Clean Ice") { themes.reset(); themes.tapSound() }
                             .font(AxisTokens.uiFont(14, weight: .semibold))
                             .foregroundStyle(theme.accent)
                     }
 
-                    section("Panel AI") {
+                    section("AI") {
                         HStack {
                             Text("Model")
                                 .font(AxisTokens.uiFont(14))
@@ -85,12 +85,12 @@ struct SettingsView: View {
                                 .textInputAutocapitalization(.never)
                         }
                         if !store.availableModels.isEmpty {
-                            Text("Models on your PC")
+                            Text("Available Models")
                                 .font(AxisTokens.uiFont(13, weight: .semibold))
                                 .foregroundStyle(theme.text)
                             chipRow(options: store.availableModels, selected: store.ollamaModel) { store.ollamaModel = $0 }
                         }
-                        Text("Runs on Ollama on your mini PC at \(store.pcAddress):11434. Change the PC address in Devices.")
+                        Text("Runs locally on your Mini PC.")
                             .font(AxisTokens.uiFont(12))
                             .foregroundStyle(theme.secondary)
                     }
@@ -106,7 +106,7 @@ struct SettingsView: View {
 
     var preview: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Preview: \(themes.family.rawValue)")
+            Text("Preview")
                 .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.text)
             HStack(spacing: 10) {
@@ -121,7 +121,7 @@ struct SettingsView: View {
 
     func miniCard(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Circle().fill(AxisTokens.terracotta).frame(width: 7, height: 7)
+            Circle().fill(AxisTokens.blue).frame(width: 7, height: 7)
             Text(title)
                 .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.text)

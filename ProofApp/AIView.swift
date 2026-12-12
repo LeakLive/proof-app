@@ -11,11 +11,11 @@ struct AIView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     @State private var messages: [ChatMessage] = [
-        ChatMessage(role: "assistant", text: "I am your panel AI. I run on Ollama on your mini PC first, free and local. Ask me anything, or tap Check connection.")
+        ChatMessage(role: "assistant", text: "Ask me anything. I run locally on your Mini PC.")
     ]
     @State private var input = ""
     @State private var busy = false
-    @State private var status = "Not checked yet"
+    @State private var status = "Not Checked"
     @State private var cache: [String: String] = [:]
     @State private var route = "Ready"
     @State private var showModels = false
@@ -34,16 +34,16 @@ struct AIView: View {
             canvas.ignoresSafeArea()
             VStack(spacing: 10) {
                 HStack {
-                    ScreenHeader(title: "AI", subtitle: status, theme: theme)
+                    ScreenHeader(title: "AI", subtitle: "", theme: theme)
                     Spacer()
                     Button("Clear") {
                         cache.removeAll()
                         route = "Ready"
-                        messages = [ChatMessage(role: "assistant", text: "Cleared, cache too. Ask me anything.")]
+                        messages = [ChatMessage(role: "assistant", text: "Cleared. Ask me anything.")]
                     }
                     .font(AxisTokens.uiFont(13, weight: .semibold))
                     .foregroundStyle(theme.secondary)
-                    Button("Check connection") { checkConnection() }
+                    Button("Check Connection") { checkConnection() }
                         .font(AxisTokens.uiFont(13, weight: .semibold))
                         .foregroundStyle(theme.accent)
                 }
@@ -74,7 +74,7 @@ struct AIView: View {
                             }
                             if messages.count == 1 && !busy {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("TRY").font(AxisTokens.monoFont(11)).foregroundStyle(theme.secondary)
+                                    Text("Suggestions").font(AxisTokens.uiFont(15, weight: .semibold)).foregroundStyle(theme.secondary)
                                     ForEach(["What devices are online?", "What is my next move?", "What is 12 * 8?"], id: \.self) { prompt in
                                         Button { input = prompt; send() } label: {
                                             HStack { Text(prompt).font(AxisTokens.uiFont(15)); Spacer(); Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold)) }
@@ -94,7 +94,7 @@ struct AIView: View {
                                             .foregroundStyle(ink)
                                     }
                                     Text("├─ Route  ").foregroundStyle(theme.secondary) + Text("+ \(route)").foregroundStyle(accent)
-                                    Text("├─ Model  \(store.ollamaModel) on mini PC")
+                                    Text("├─ Model  Axis Brain")
                                     Text("└─ Stream words as they land")
                                 }
                                 .font(.system(size: 12.5, design: .monospaced))
@@ -118,7 +118,7 @@ struct AIView: View {
                 HStack(spacing: AxisTokens.space12) {
                     Button { loadModels(); showModels = true } label: {
                         HStack(spacing: 5) {
-                            Text(store.ollamaModel)
+                            Text(store.ollamaModel == "axis-brain" ? "Axis Brain" : store.ollamaModel)
                             Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                         }
                         .font(AxisTokens.codeFont)
@@ -131,8 +131,8 @@ struct AIView: View {
                         .foregroundStyle(AxisTokens.terracotta)
                     Spacer()
                     Text(status)
-                        .font(AxisTokens.monoFont(11))
-                        .foregroundStyle(AxisTokens.parchment.opacity(0.62))
+                        .font(AxisTokens.uiFont(13, weight: .medium))
+                        .foregroundStyle(AxisTokens.parchment.opacity(0.75))
                         .lineLimit(1)
                 }
                 .padding(.horizontal, AxisTokens.space16)
@@ -170,7 +170,7 @@ struct AIView: View {
             prewarm()
             if AxisAudit.state == 5 { loadModels(); showModels = true }
             if AxisAudit.state == 7 {
-                route = "PC · short"; busy = true; status = "Audit sample"
+                route = "Mini PC"; busy = true; status = "Thinking"
                 messages = [ChatMessage(role: "user", text: "Audit sample: show the thinking state."),
                             ChatMessage(role: "assistant", text: "")]
             }
@@ -178,7 +178,7 @@ struct AIView: View {
         .sheet(isPresented: $showModels) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Model").font(AxisTokens.serifFont(20, weight: .semibold))
-                Text("Real models on your mini PC. axis-brain is the fast default.")
+                Text("Axis Brain is the fast default.")
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 if models.isEmpty {
                     Text("No answer from the PC yet. Check connection first.")
@@ -264,7 +264,7 @@ struct AIView: View {
         URLSession.shared.dataTask(with: request) { data, response, error in
             DispatchQueue.main.async {
                 if error == nil, response != nil, data != nil {
-                    status = "Connected to Ollama on your mini PC. Model: \(store.ollamaModel)"
+                    status = "Connected"
                 } else {
                     status = "No answer from Ollama. On the PC, Ollama must be running and listening on the network, not only localhost."
                 }
@@ -280,12 +280,12 @@ struct AIView: View {
         // Instant on the phone: simple answers never wait on the PC.
         let lower = text.lowercased()
         if let hit = cache[lower] {
-            route = "Cache · instant"
+            route = "Cache"
             messages.append(ChatMessage(role: "assistant", text: hit))
             return
         }
         if let math = mathAnswer(text) {
-            route = "Phone · instant"
+            route = "Phone"
             messages.append(ChatMessage(role: "assistant", text: math))
             return
         }
@@ -308,7 +308,7 @@ struct AIView: View {
             return
         }
         busy = true
-        route = text.count < 80 ? "PC · short" : "PC · deep"
+        route = text.count < 80 ? "Mini PC" : "Mini PC"
         let replyID = UUID()
         messages.append(ChatMessage(id: replyID, role: "assistant", text: ""))
         guard let url = URL(string: "http://\(store.pcAddress):11434/api/chat") else {
@@ -346,7 +346,7 @@ struct AIView: View {
                         if let index = messages.firstIndex(where: { $0.id == replyID }) {
                             messages[index].text = snapshot
                         }
-                        status = "Connected. Model: \(store.ollamaModel)"
+                        status = "Connected"
                     }
                 }
                 let finalText = full
@@ -358,7 +358,7 @@ struct AIView: View {
                 await MainActor.run {
                     busy = false
                     if let index = messages.firstIndex(where: { $0.id == replyID }), messages[index].text.isEmpty {
-                        messages[index].text = "I could not reach axis-brain on your mini PC. Check the PC is on and Ollama is running."
+                        messages[index].text = "Could not reach Axis Brain. Check that your Mini PC and Ollama are running."
                     }
                     status = "Not connected"
                 }

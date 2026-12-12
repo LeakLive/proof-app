@@ -85,11 +85,11 @@ struct RootView: View {
                             .font(.system(size: 17, weight: .medium))
                             .scaleEffect(tab == index ? 1.1 : 1)
                         Circle()
-                            .fill(tab == index ? AxisTokens.deepRed : Color.clear)
+                            .fill(tab == index ? AxisTokens.blue : Color.clear)
                             .frame(width: 5, height: 5)
                     }
-                    .foregroundStyle(tab == index ? themes.theme.text : themes.theme.secondary.opacity(0.75))
-                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(tab == index ? AxisTokens.blue : themes.theme.secondary.opacity(0.75))
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .padding(.vertical, 8)
                     .background {
                         if tab == index {

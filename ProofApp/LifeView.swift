@@ -11,7 +11,7 @@ struct LifeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Life",
-                                 subtitle: "Pushups, money, Cruze.",
+                                 subtitle: "",
                                  theme: theme)
                     pushupHero
                     weekBars
@@ -37,7 +37,7 @@ struct LifeView: View {
                     .foregroundStyle(theme.text)
                     .contentTransition(.numericText())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("pushups today")
+                    Text("Pushups Today")
                         .font(AxisTokens.uiFont(14, weight: .medium))
                         .foregroundStyle(theme.text)
                     Text("Goal \(store.pushupGoal)")
@@ -71,7 +71,7 @@ struct LifeView: View {
                 }
             }
             HStack {
-                Text("Daily goal")
+                Text("Daily Goal")
                     .font(AxisTokens.uiFont(13))
                     .foregroundStyle(theme.secondary)
                 Spacer()
@@ -93,12 +93,12 @@ struct LifeView: View {
         let days: [(label: String, count: Int)] = history.map { (String($0.0.suffix(5)), $0.1) } + [("Today", store.pushupsToday)]
         let peak = max(days.map(\.count).max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 12) {
-            Text("LAST 7 DAYS")
+            Text("Last 7 Days")
                 .font(AxisTokens.uiFont(11, weight: .semibold))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
             if history.isEmpty {
-                Text("Your week builds here as you log pushups.")
+                Text("Log pushups to build your week.")
                     .font(AxisTokens.uiFont(12))
                     .foregroundStyle(theme.secondary)
             }

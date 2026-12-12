@@ -13,7 +13,7 @@ struct DevicesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Devices",
-                                 subtitle: "Tap a device to check it again.",
+                                 subtitle: "",
                                  theme: theme)
                     timeline
                     lightsSection.id("lights")
@@ -122,12 +122,12 @@ struct DevicesView: View {
         VStack(alignment: .leading, spacing: AxisTokens.space12) {
             HStack(spacing: AxisTokens.space8) {
                 Circle().fill(AxisTokens.deepRed).frame(width: 9, height: 9)
-                Text("LIGHTS")
+                Text("Lights")
                     .font(AxisTokens.monoFont(11, weight: .semibold))
                     .tracking(2)
                     .foregroundStyle(theme.secondary)
                 Spacer()
-                Text("Ambient paused")
+                Text("Ambient Paused")
                     .font(AxisTokens.uiFont(12, weight: .medium))
                     .foregroundStyle(theme.secondary)
             }
@@ -147,10 +147,10 @@ struct DevicesView: View {
             Slider(value: $brightness, in: 0...100, step: 1)
                 .tint(AxisTokens.deepRed)
                 .onChange(of: brightness) { Haptics.select() }
-            Text("160, 2, 0 · brightness \(Int(brightness)) · last confirmed 55")
+            Text("Brightness \(Int(brightness))")
                 .font(AxisTokens.codeFont)
                 .foregroundStyle(theme.secondary)
-            Text("Axis has no live light probe yet. Check live re-checks the mini PC that runs the strip.")
+            Text("Check Live rechecks your Mini PC.")
                 .font(AxisTokens.uiFont(12))
                 .foregroundStyle(theme.secondary)
             checkLiveRow
@@ -166,7 +166,7 @@ struct DevicesView: View {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(AxisTokens.uiFont(13, weight: .medium))
                     .foregroundStyle(theme.accent)
-                Text("RADAR")
+                Text("Radar")
                     .font(AxisTokens.monoFont(11, weight: .semibold))
                     .tracking(2)
                     .foregroundStyle(theme.secondary)
@@ -180,7 +180,7 @@ struct DevicesView: View {
                 }.frame(width: 88, height: 88)
                 Text("Ward Radar").font(AxisTokens.serifFont(22, weight: .semibold)).foregroundStyle(theme.text)
             }
-            Text("Runs on the mini PC. Mini PC: \(miniPCState)")
+            Text("Mini PC: \(miniPCState)")
                 .font(AxisTokens.codeFont)
                 .foregroundStyle(theme.secondary)
             checkLiveRow
@@ -195,7 +195,7 @@ struct DevicesView: View {
             themes.tapSound()
             store.checkAll()
         } label: {
-            Label("Check live", systemImage: "arrow.clockwise")
+            Label("Check Live", systemImage: "arrow.clockwise")
                 .font(AxisTokens.uiFont(13, weight: .semibold))
                 .foregroundStyle(theme.accent)
                 .padding(.horizontal, AxisTokens.space12)
@@ -210,13 +210,13 @@ struct DevicesView: View {
     var addresses: some View {
         @Bindable var store = store
         return VStack(alignment: .leading, spacing: 12) {
-            Text("ADDRESSES")
+            Text("Addresses")
                 .font(AxisTokens.uiFont(11, weight: .semibold))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
             addressField("A16 address", text: $store.a16Address, hint: "From A16 Wi-Fi settings")
             addressField("PS4 address", text: $store.ps4Address, hint: "From PS4 network settings")
-            Text("Addresses are set from your network: Mini PC 10.0.0.65, A16 10.0.0.89, PS4 10.0.0.160, TV 10.0.0.10, router 10.0.0.1. Each device is checked on every port it really uses. If everything says No answer, iPhone may have blocked local network access: Settings, Privacy, Local Network, turn Axis on.")
+            Text("If every device says No Answer, allow Axis in Settings, Privacy, Local Network.")
                 .font(AxisTokens.uiFont(12))
                 .foregroundStyle(theme.secondary)
         }
@@ -245,11 +245,11 @@ extension DevicesView {
     var control: some View {
         @Bindable var store = store
         return VStack(alignment: .leading, spacing: 12) {
-            Text("CONTROL")
+            Text("Control")
                 .font(AxisTokens.uiFont(11, weight: .semibold))
                 .tracking(2)
                 .foregroundStyle(theme.secondary)
-            Text("Direct input and output through your mini PC hub. Tap an action, the hub does it on the real device and answers here.")
+            Text("")
                 .font(AxisTokens.uiFont(12))
                 .foregroundStyle(theme.secondary)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
