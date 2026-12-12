@@ -60,7 +60,7 @@ final class PanelStore {
         tvAddress = d.string(forKey: "tvAddress") ?? "10.0.0.10"
         a16Address = d.string(forKey: "a16Address") ?? "10.0.0.89"
         ps4Address = d.string(forKey: "ps4Address") ?? "10.0.0.160"
-        ollamaModel = d.string(forKey: "ollamaModel") ?? "qwen2.5:1.5b-instruct-q4_K_M"
+        ollamaModel = d.string(forKey: "ollamaModel") ?? "axis-brain"
         nextMove = d.string(forKey: "nextMove") ?? "Tap to set your next move"
         moneyNote = d.string(forKey: "moneyNote") ?? ""
         cruzeNote = d.string(forKey: "cruzeNote") ?? ""
