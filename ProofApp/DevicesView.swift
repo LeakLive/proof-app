@@ -444,6 +444,15 @@ extension DevicesView {
                 .background(theme.subtle)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line, lineWidth: 1))
+            Button(store.hubBusy ? "Checking..." : store.hubOnline == true ? "Verified · \(store.hubLatencyMs ?? 0) ms" : "Save and verify") {
+                store.hubAction("pc_status", label: "PC status")
+            }
+            .font(AxisTokens.uiFont(15, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity).padding(.vertical, 13)
+            .background(store.hubOnline == true ? Color.green : AxisTokens.blue)
+            .clipShape(Capsule())
+            .disabled(store.hubBusy || store.hubCode.isEmpty)
         }
         .padding(18)
         .panelCard(theme)
