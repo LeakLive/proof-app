@@ -12,6 +12,7 @@ struct DevicesView: View {
     @AppStorage("lightsBrightness") private var brightness: Double = 55
     @AppStorage("lightsOn") private var lightsOn = true
     @State private var showScreenshot = false
+    @State private var detailTitle: String?
 
     var body: some View {
         ZStack {
@@ -49,7 +50,7 @@ struct DevicesView: View {
                             .buttonStyle(.axisPress)
                         }
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Controls").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
+                            Button { detailTitle = "Controls" } label: { HStack { Text("Controls").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text); Spacer(); Image(systemName: "chevron.right").foregroundStyle(theme.secondary) } }
                             HStack(spacing: 10) {
                                 Button("Sync Lights") { store.hubAction("lights_status", label: "Lights") }
                                 Button("Test Radar") { store.hubAction("radar_status", label: "Radar") }
@@ -60,7 +61,7 @@ struct DevicesView: View {
                         }
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Scenes").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text)
+                            Button { detailTitle = "Scenes" } label: { HStack { Text("Scenes").font(AxisTokens.uiFont(17, weight: .bold)).foregroundStyle(theme.text); Spacer(); Image(systemName: "chevron.right").foregroundStyle(theme.secondary) } }
                             HStack(spacing: 10) {
                                 Button("Ambient") { store.hubAction("lights_scene", label: "Ambient", params: ["scene": "ambient"]) }
                                 Button("Calm") { store.hubAction("lights_scene", label: "Calm", params: ["scene": "calm"]) }
@@ -83,6 +84,25 @@ struct DevicesView: View {
                     .padding(.top, 14)
                 }
                 .refreshable { store.checkAll() }
+                .sheet(item: Binding(get: { detailTitle.map { ActivityItem(text: $0) } },
+                                     set: { detailTitle = $0?.text })) { item in
+                    NavigationStack {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text(item.text).font(AxisTokens.uiFont(28, weight: .bold))
+                            Text(store.hubResult).font(AxisTokens.uiFont(15)).foregroundStyle(theme.secondary)
+                            Button("Check live") {
+                                if item.text == "Lights" { store.hubAction("lights_status", label: "Lights") }
+                                else if item.text == "Radar" { store.hubAction("radar_status", label: "Radar") }
+                                else { store.checkAll() }
+                            }
+                            .font(AxisTokens.uiFont(15, weight: .bold)).foregroundStyle(AxisTokens.blue)
+                            Spacer()
+                        }
+                        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detailTitle = nil } } }
+                    }
+                    .presentationDetents([.medium, .large])
+                }
                 .onAppear {
                     let target = AxisAudit.state == 8 ? "lights"
                         : AxisAudit.state == 10 ? "control" : anchor
