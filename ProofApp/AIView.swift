@@ -16,17 +16,30 @@ struct AIView: View {
     @State private var input = ""
     @State private var busy = false
     @State private var status = "Not checked yet"
+    @State private var cache: [String: String] = [:]
+    @State private var route = "Ready"
+    @State private var showModels = false
+    @State private var models: [String] = []
+    @Environment(\.colorScheme) var scheme
     var theme: PanelTheme { themes.theme }
+    var dark: Bool { scheme == .dark }
+    var canvas: Color { dark ? Color(red: 0.07, green: 0.07, blue: 0.075) : Color(red: 0.976, green: 0.973, blue: 0.965) }
+    var ink: Color { dark ? Color(red: 0.95, green: 0.95, blue: 0.96) : Color(red: 0.12, green: 0.12, blue: 0.11) }
+    var bubble: Color { dark ? Color(red: 0.145, green: 0.145, blue: 0.155) : Color(red: 0.945, green: 0.937, blue: 0.918) }
+    var pillBg: Color { dark ? Color(red: 0.11, green: 0.11, blue: 0.115) : Color.white }
+    var accent: Color { Color(red: 0.85, green: 0.47, blue: 0.34) }
 
     var body: some View {
         ZStack {
-            Color(red: 0.976, green: 0.973, blue: 0.965).ignoresSafeArea()
+            canvas.ignoresSafeArea()
             VStack(spacing: 10) {
                 HStack {
                     ScreenHeader(title: "AI", subtitle: status, theme: theme)
                     Spacer()
                     Button("Clear") {
-                        messages = [ChatMessage(role: "assistant", text: "Cleared. Ask me anything.")]
+                        cache.removeAll()
+                        route = "Ready"
+                        messages = [ChatMessage(role: "assistant", text: "Cleared, cache too. Ask me anything.")]
                     }
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(theme.secondary)
@@ -45,10 +58,10 @@ struct AIView: View {
                                     if message.role == "user" { Spacer() }
                                     Text(message.text.isEmpty ? "Thinking..." : message.text)
                                         .font(message.role == "user" ? .system(size: 16) : .system(size: 17, design: .serif))
-                                        .foregroundStyle(Color(red: 0.12, green: 0.12, blue: 0.11))
+                                        .foregroundStyle(ink)
                                         .lineSpacing(5)
                                         .padding(message.role == "user" ? 12 : 2)
-                                        .background(message.role == "user" ? Color(red: 0.945, green: 0.937, blue: 0.918) : Color.clear)
+                                        .background(message.role == "user" ? bubble : Color.clear)
                                         .clipShape(RoundedRectangle(cornerRadius: 20))
                                         .contextMenu {
                                             Button("Copy", systemImage: "doc.on.doc") {
@@ -60,9 +73,24 @@ struct AIView: View {
                                 .id(message.id)
                             }
                             if busy {
-                                Text("Thinking on your mini PC...")
-                                    .font(.system(size: 13, design: .rounded))
-                                    .foregroundStyle(theme.secondary)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 8) {
+                                        Circle().fill(accent).frame(width: 7, height: 7)
+                                        Text("Thinking")
+                                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                            .foregroundStyle(ink)
+                                    }
+                                    Text("├─ Route  \(route)")
+                                    Text("├─ Model  \(store.ollamaModel) on mini PC")
+                                    Text("└─ Stream words as they land")
+                                }
+                                .font(.system(size: 12.5, design: .monospaced))
+                                .foregroundStyle(theme.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(12)
+                                .background(pillBg)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
                             }
                         }
                         .padding(.horizontal, 16)
@@ -75,14 +103,20 @@ struct AIView: View {
                 }
 
                 HStack {
-                    Text(store.ollamaModel)
+                    Button { loadModels(); showModels = true } label: {
+                        HStack(spacing: 5) {
+                            Text(store.ollamaModel)
+                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                        }
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .foregroundStyle(ink)
                         .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Color.white)
+                        .background(pillBg)
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.black.opacity(0.08), lineWidth: 0.5))
+                        .overlay(Capsule().stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+                    }
                     Spacer()
-                    Text(busy ? "Thinking" : "Ready")
+                    Text(busy ? "Thinking" : route)
                         .font(.system(size: 13, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
@@ -108,6 +142,70 @@ struct AIView: View {
             }
         }
         .onAppear { prewarm() }
+        .sheet(isPresented: $showModels) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Model").font(.system(size: 20, weight: .semibold, design: .serif))
+                Text("Real models on your mini PC. axis-brain is the fast default.")
+                    .font(.system(size: 13)).foregroundStyle(.secondary)
+                if models.isEmpty {
+                    Text("No answer from the PC yet. Check connection first.")
+                        .font(.system(size: 13, design: .monospaced)).foregroundStyle(.secondary)
+                }
+                ForEach(models, id: \.self) { name in
+                    Button {
+                        store.ollamaModel = name
+                        showModels = false
+                        prewarm()
+                    } label: {
+                        HStack {
+                            Text(name).font(.system(size: 14, design: .monospaced)).foregroundStyle(ink)
+                            Spacer()
+                            if name == store.ollamaModel {
+                                Image(systemName: "checkmark").foregroundStyle(accent)
+                            }
+                        }
+                        .padding(12)
+                        .background(bubble)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+                Spacer()
+            }
+            .padding(20)
+            .background(canvas)
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    func loadModels() {
+        guard let url = URL(string: "http://\(store.pcAddress):11434/api/tags") else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 5
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            guard let data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let list = json["models"] as? [[String: Any]] else { return }
+            let names = list.compactMap { $0["name"] as? String }
+            DispatchQueue.main.async { models = names }
+        }.resume()
+    }
+
+    func mathAnswer(_ text: String) -> String? {
+        let cleaned = text.lowercased()
+            .replacingOccurrences(of: "what is", with: "")
+            .replacingOccurrences(of: "?", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        let parts = cleaned.split(separator: " ").map(String.init)
+        guard parts.count == 3, let a = Double(parts[0]), let b = Double(parts[2]) else { return nil }
+        let value: Double
+        switch parts[1] {
+        case "+", "plus": value = a + b
+        case "-", "minus": value = a - b
+        case "*", "x", "times": value = a * b
+        case "/", "divided": guard b != 0 else { return nil }; value = a / b
+        default: return nil
+        }
+        return value == value.rounded() ? String(Int(value)) : String(value)
     }
 
     func prewarm() {
@@ -148,6 +246,16 @@ struct AIView: View {
         messages.append(ChatMessage(role: "user", text: text))
         // Instant on the phone: simple answers never wait on the PC.
         let lower = text.lowercased()
+        if let hit = cache[lower] {
+            route = "Cache · instant"
+            messages.append(ChatMessage(role: "assistant", text: hit))
+            return
+        }
+        if let math = mathAnswer(text) {
+            route = "Phone · instant"
+            messages.append(ChatMessage(role: "assistant", text: math))
+            return
+        }
         if lower.contains("pushup") {
             messages.append(ChatMessage(role: "assistant", text: "Pushups today: \(store.pushupsToday) of \(store.pushupGoal)."))
             return
@@ -167,6 +275,7 @@ struct AIView: View {
             return
         }
         busy = true
+        route = text.count < 80 ? "PC · short" : "PC · deep"
         let replyID = UUID()
         messages.append(ChatMessage(id: replyID, role: "assistant", text: ""))
         guard let url = URL(string: "http://\(store.pcAddress):11434/api/chat") else {
@@ -178,6 +287,7 @@ struct AIView: View {
             "model": store.ollamaModel,
             "stream": true,
             "keep_alive": -1,
+            "options": ["num_predict": text.count < 80 ? 160 : 512],
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": text],
@@ -206,7 +316,11 @@ struct AIView: View {
                         status = "Connected. Model: \(store.ollamaModel)"
                     }
                 }
-                await MainActor.run { busy = false }
+                let finalText = full
+                await MainActor.run {
+                    busy = false
+                    if !finalText.isEmpty { cache[lower] = finalText }
+                }
             } catch {
                 await MainActor.run {
                     busy = false
