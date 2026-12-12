@@ -198,6 +198,16 @@ final class ThemeStore {
             familyRaw = ThemeFamily.axisLayered.rawValue
             d.set(ThemeFamily.axisLayered.rawValue, forKey: "themeFamily")
         }
+        if !d.bool(forKey: "axisPremiumV2") {
+            // Premium day/night: parchment editorial by day, black glass at
+            // night, frosted chrome, deep red primary/live, terracotta editorial.
+            d.set(true, forKey: "axisPremiumV2")
+            d.set(true, forKey: "autoTheme")
+            glassRaw = GlassStyle.frosted.rawValue
+            d.set(GlassStyle.frosted.rawValue, forKey: "glassStyle")
+            accentName = "Deep Red"
+            d.set("Deep Red", forKey: "accentName")
+        }
         if !d.bool(forKey: "axisClaudeV1") {
             // One-time design migration: terracotta accent, solid surface cards.
             // Family and every other choice the user made stay untouched.
@@ -262,11 +272,7 @@ final class ThemeStore {
 struct PanelBackground: View {
     var theme: PanelTheme
     var body: some View {
-        LinearGradient(
-            colors: [theme.bg, theme.family.isDark ? AxisTokens.code : AxisTokens.subtle.opacity(0.55)],
-            startPoint: .top, endPoint: .bottom
-        )
-        .ignoresSafeArea()
+        theme.bg.ignoresSafeArea() // flat canvas, no glow gradient
     }
 }
 
@@ -291,8 +297,7 @@ struct CardBackground: ViewModifier {
                     RoundedRectangle(cornerRadius: theme.radius)
                         .fill(theme.card)
                         .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: 1))
-                        .shadow(color: AxisTokens.charcoal.opacity(theme.family.isDark ? 0 : 0.06),
-                                radius: 12, y: 4)
+                        .shadow(color: .clear, radius: 0) // hairlines, not shadows
                 }
             }
         }
@@ -318,7 +323,7 @@ struct ScreenHeader: View {
                 .tracking(3)
                 .foregroundStyle(theme.secondary)
             Text(title)
-                .font(AxisTokens.serifFont(32, weight: .semibold))
+                .font(AxisTokens.serifFont(34, weight: .semibold))
                 .tracking(-0.5)
                 .foregroundStyle(theme.text)
             Text(subtitle)

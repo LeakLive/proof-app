@@ -15,7 +15,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.density.spacing) {
                     ScreenHeader(title: "Settings",
-                                 subtitle: "Every style, many varieties. Changes apply live, everywhere.",
+                                 subtitle: "Day parchment, night black glass. Changes apply live.",
                                  theme: theme)
 
                     preview
@@ -97,7 +97,7 @@ struct SettingsView: View {
                 }
                 .padding(16)
                 Color.clear.frame(height: 1).id("settingsEnd")
-                .padding(.bottom, 140)
+                .padding(.bottom, 96)
             }
             .onAppear { if AxisAudit.state == 9 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("settingsEnd", anchor: .bottom) } } }
             }

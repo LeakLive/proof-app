@@ -4,6 +4,7 @@ struct DevicesView: View {
     @Environment(ThemeStore.self) var themes
     @Environment(PanelStore.self) var store
     var theme: PanelTheme { themes.theme }
+    @State private var brightness: Double = 55
 
     var body: some View {
         ZStack {
@@ -12,7 +13,7 @@ struct DevicesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Devices",
-                                 subtitle: "Real checks only. Tap a device to check it again.",
+                                 subtitle: "Tap a device to check it again.",
                                  theme: theme)
                     timeline
                     lightsSection.id("lights")
@@ -34,7 +35,7 @@ struct DevicesView: View {
                     .buttonStyle(.axisPress)
                 }
                 .padding(16)
-                .padding(.bottom, 140)
+                .padding(.bottom, 96)
             }
             .refreshable { store.checkAll() }
             .onAppear { if AxisAudit.state == 8 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("lights", anchor: .top) } } }
@@ -130,10 +131,23 @@ struct DevicesView: View {
                     .font(AxisTokens.uiFont(12, weight: .medium))
                     .foregroundStyle(theme.secondary)
             }
-            Text("Deep red")
-                .font(AxisTokens.serifFont(20, weight: .semibold))
-                .foregroundStyle(theme.text)
-            Text("160, 2, 0 · brightness 55 · last confirmed")
+            HStack(spacing: AxisTokens.space16) {
+                ZStack {
+                    Circle().stroke(AxisTokens.deepRed.opacity(0.25), lineWidth: 10).frame(width: 84, height: 84)
+                    Circle().trim(from: 0, to: brightness / 100)
+                        .stroke(AxisTokens.deepRed, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .frame(width: 84, height: 84).rotationEffect(.degrees(-90))
+                    Text("\(Int(brightness))").font(AxisTokens.monoFont(17, weight: .semibold)).foregroundStyle(theme.text)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Deep red").font(AxisTokens.serifFont(22, weight: .semibold)).foregroundStyle(theme.text)
+                    Text("#A00200").font(AxisTokens.codeFont).foregroundStyle(theme.secondary)
+                }
+            }
+            Slider(value: $brightness, in: 0...100, step: 1)
+                .tint(AxisTokens.deepRed)
+                .onChange(of: brightness) { Haptics.select() }
+            Text("160, 2, 0 · brightness \(Int(brightness)) · last confirmed 55")
                 .font(AxisTokens.codeFont)
                 .foregroundStyle(theme.secondary)
             Text("Axis has no live light probe yet. Check live re-checks the mini PC that runs the strip.")
@@ -157,9 +171,15 @@ struct DevicesView: View {
                     .tracking(2)
                     .foregroundStyle(theme.secondary)
             }
-            Text("Ward Radar")
-                .font(AxisTokens.serifFont(20, weight: .semibold))
-                .foregroundStyle(theme.text)
+            HStack(spacing: AxisTokens.space16) {
+                ZStack {
+                    ForEach([84, 58, 32], id: \.self) { d in
+                        Circle().stroke(theme.accent.opacity(0.35), lineWidth: 1).frame(width: CGFloat(d), height: CGFloat(d))
+                    }
+                    Circle().fill(AxisTokens.deepRed).frame(width: 7, height: 7)
+                }.frame(width: 88, height: 88)
+                Text("Ward Radar").font(AxisTokens.serifFont(22, weight: .semibold)).foregroundStyle(theme.text)
+            }
             Text("Runs on the mini PC. Mini PC: \(miniPCState)")
                 .font(AxisTokens.codeFont)
                 .foregroundStyle(theme.secondary)

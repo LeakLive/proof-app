@@ -11,7 +11,7 @@ struct LifeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AxisTokens.space20) {
                     ScreenHeader(title: "Life",
-                                 subtitle: "Body, money, Cruze, and the next move.",
+                                 subtitle: "Pushups, money, Cruze.",
                                  theme: theme)
                     pushupHero
                     weekBars
@@ -23,7 +23,7 @@ struct LifeView: View {
                              hint: "Oil, coolant, parts, next fix")
                 }
                 .padding(16)
-                .padding(.bottom, 140)
+                .padding(.bottom, 96)
             }
         }
     }

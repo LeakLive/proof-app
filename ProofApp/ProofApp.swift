@@ -55,7 +55,7 @@ struct RootView: View {
             .animation(AxisTokens.spring, value: tab)
 
             dock
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 28)
                 .padding(.bottom, 14)
         }
         .onAppear {
@@ -80,19 +80,21 @@ struct RootView: View {
                     Haptics.select()
                     withAnimation(AxisTokens.spring) { tab = index }
                 } label: {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 4) {
                         Image(systemName: item.1)
-                            .font(.system(size: 18, weight: .medium))
-                        Text(item.0)
-                            .font(AxisTokens.uiFont(10, weight: .semibold))
+                            .font(.system(size: 17, weight: .medium))
+                            .scaleEffect(tab == index ? 1.1 : 1)
+                        Circle()
+                            .fill(tab == index ? AxisTokens.deepRed : Color.clear)
+                            .frame(width: 5, height: 5)
                     }
-                    .foregroundStyle(tab == index ? AxisTokens.terracotta : AxisTokens.parchment.opacity(0.62))
+                    .foregroundStyle(tab == index ? themes.theme.text : themes.theme.secondary.opacity(0.75))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
+                    .padding(.vertical, 8)
                     .background {
                         if tab == index {
                             Capsule()
-                                .fill(AxisTokens.terracotta.opacity(0.18))
+                                .fill(themes.theme.subtle.opacity(themes.theme.family.isDark ? 0.9 : 1))
                                 .matchedGeometryEffect(id: "dockPill", in: dockPill)
                         }
                     }
@@ -102,9 +104,9 @@ struct RootView: View {
                 .accessibilityAddTraits(tab == index ? .isSelected : [])
             }
         }
-        .padding(6)
-        .background(themes.theme.family.isDark ? AxisTokens.elevated : AxisTokens.charcoal, in: Capsule())
+        .padding(5)
+        .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().stroke(themes.theme.line, lineWidth: 1))
-        .shadow(color: AxisTokens.charcoal.opacity(0.18), radius: 18, y: 8)
+        .shadow(color: AxisTokens.charcoal.opacity(0.10), radius: 14, y: 6)
     }
 }

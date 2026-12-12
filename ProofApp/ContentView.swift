@@ -32,7 +32,7 @@ struct HomeView: View {
                     lightsRadar
                     deviceSpine
                     lifeRows
-                    Color.clear.frame(height: 140)
+                    Color.clear.frame(height: 96)
                 }
                 .padding(.horizontal, AxisTokens.space20)
                 .padding(.top, 18)
@@ -78,14 +78,10 @@ struct HomeView: View {
                     .font(AxisTokens.monoFont(11))
                     .foregroundStyle(theme.secondary)
             }
-            Text(greeting)
-                .font(AxisTokens.serifFont(40, weight: .semibold))
-                .tracking(-1)
+            (Text(greeting + ", ").font(AxisTokens.serifFont(34, weight: .semibold))
+             + Text("Kayden").font(AxisTokens.serifFont(34, weight: .light)).foregroundColor(theme.secondary))
+                .tracking(-0.5)
                 .foregroundStyle(theme.text)
-            Text("Kayden")
-                .font(AxisTokens.serifFont(40, weight: .light))
-                .tracking(-1)
-                .foregroundStyle(theme.secondary)
         }
     }
 
@@ -95,7 +91,7 @@ struct HomeView: View {
             editingNextMove = true
         } label: {
             HStack(spacing: 14) {
-                Rectangle().fill(AxisTokens.terracotta).frame(width: 3)
+                Rectangle().fill(AxisTokens.deepRed).frame(width: 3)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("NEXT MOVE")
                         .font(AxisTokens.uiFont(10, weight: .semibold))
@@ -135,7 +131,7 @@ struct HomeView: View {
             Text(value)
                 .font(AxisTokens.uiFont(34, weight: .semibold))
                 .tracking(-0.5)
-                .foregroundStyle(theme.accent)
+                .foregroundStyle(theme.text)
                 .contentTransition(.numericText())
             Text(label)
                 .font(AxisTokens.uiFont(9, weight: .semibold))
