@@ -32,10 +32,12 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     masthead
+                    liveBar
                     bento
                     nextMoveBand
                     statCards
                     devicesCard
+                    activityCard
                     lifeRows
                     Color.clear.frame(height: 84)
                 }
@@ -70,6 +72,41 @@ struct HomeView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
         }
+    }
+
+    var liveBar: some View {
+        HStack(spacing: 8) {
+            Circle().fill(store.hubOnline == true ? AxisTokens.liveGreen : theme.secondary)
+                .frame(width: 9, height: 9)
+            Text(store.hubCode.isEmpty ? "Add your hub code in Control to connect everything" :
+                 store.hubOnline == true ? "Live. Everything is connected." : "Checking your devices...")
+                .font(AxisTokens.uiFont(13, weight: .semibold))
+                .foregroundStyle(theme.text)
+            Spacer()
+            Text(store.updatedText)
+                .font(AxisTokens.uiFont(12))
+                .foregroundStyle(theme.secondary)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .panelCard(theme)
+    }
+
+    var activityCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Activity")
+                .font(AxisTokens.uiFont(17, weight: .bold))
+                .foregroundStyle(theme.text)
+            if store.activity.isEmpty {
+                Text("Tap Lights, Radar, or Control. What happens shows here.")
+                    .font(AxisTokens.uiFont(14)).foregroundStyle(theme.secondary)
+            } else {
+                ForEach(Array(store.activity.prefix(4).enumerated()), id: \.offset) { _, line in
+                    Text(line).font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
     }
 
     var masthead: some View {

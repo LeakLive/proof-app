@@ -59,6 +59,21 @@ final class PanelStore {
     var lightsConnected: Bool? = nil
     var ambientOn: Bool? = nil
     var availableModels: [String] = []
+    var activity: [String] = UserDefaults.standard.stringArray(forKey: "axisActivity") ?? []
+    var lastHubAt: Date?
+
+    var updatedText: String {
+        guard let lastChecked else { return "Not checked yet" }
+        let f = DateFormatter(); f.dateFormat = "h:mm:ss a"
+        return "Updated " + f.string(from: lastChecked)
+    }
+
+    func logActivity(_ text: String) {
+        let f = DateFormatter(); f.dateFormat = "h:mm a"
+        activity.insert(f.string(from: Date()) + "  " + text, at: 0)
+        activity = Array(activity.prefix(8))
+        UserDefaults.standard.set(activity, forKey: "axisActivity")
+    }
 
     init() {
         let d = UserDefaults.standard
@@ -182,10 +197,15 @@ final class PanelStore {
     }
 
     func checkAll() {
+        lastChecked = Date()
         for device in devices { check(device) }
         rollPushupDay()
         fetchModels()
-        if !hubCode.isEmpty { hubAction("pc_status", label: "PC status") }
+        if !hubCode.isEmpty {
+            hubAction("pc_status", label: "PC status")
+            hubAction("lights_status", label: "Lights")
+            hubAction("radar_status", label: "Radar")
+        }
     }
 
     func fetchModels() {
@@ -269,6 +289,11 @@ extension PanelStore {
                     return
                 }
                 self.hubOnline = !message.hasPrefix("Wrong hub code")
+                self.lastHubAt = Date()
+                self.lastChecked = Date()
+                if action != "pc_status" || self.activity.first?.contains("Mini PC") != true {
+                    self.logActivity(message)
+                }
                 self.hubResult = message
                 if action.hasPrefix("lights") {
                     self.lightsMessage = message

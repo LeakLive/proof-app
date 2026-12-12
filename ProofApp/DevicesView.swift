@@ -378,7 +378,7 @@ extension DevicesView {
                         .foregroundStyle(online ? AxisTokens.liveGreen : theme.secondary)
                 }
             }
-            Text("Real actions through your mini PC.")
+            Text(store.hubCode.isEmpty ? "Add your hub code below. Then every button runs live on your mini PC." : "Real actions through your mini PC. " + store.updatedText + ".")
                 .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.secondary)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -426,14 +426,25 @@ extension DevicesView {
             Haptics.tap()
             store.hubAction(action, label: title)
         } label: {
-            Label(title, systemImage: icon)
-                .font(AxisTokens.uiFont(14, weight: .semibold))
-                .foregroundStyle(theme.text)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(theme.subtle)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(theme.line, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(AxisTokens.blue)
+                    .clipShape(Circle())
+                Text(title)
+                    .font(AxisTokens.uiFont(15, weight: .bold))
+                    .foregroundStyle(theme.text)
+                Text(store.hubBusy ? "Working..." : "Tap to run live")
+                    .font(AxisTokens.uiFont(12))
+                    .foregroundStyle(theme.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.line, lineWidth: 1))
         }
         .buttonStyle(.axisPress)
         .disabled(store.hubBusy)

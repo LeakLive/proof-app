@@ -18,6 +18,7 @@ struct SettingsView: View {
                         ScreenHeader(title: "Settings",
                                      subtitle: "Make Axis yours.",
                                      theme: theme)
+                        previewCard
                         groupedCard
                         aboutCard
                         Color.clear.frame(height: 84).id("settingsEnd")
@@ -34,6 +35,33 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    var previewCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle().fill(store.hubOnline == true ? AxisTokens.liveGreen : theme.secondary)
+                    .frame(width: 9, height: 9)
+                Text(store.hubOnline == true ? "Hub online" : "Hub not checked")
+                    .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(theme.text)
+                Spacer()
+                Button("Check hub") { store.hubAction("pc_status", label: "PC status") }
+                    .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
+            }
+            Text("Good afternoon, Kayden")
+                .font(AxisTokens.uiFont(24, weight: .bold)).foregroundStyle(theme.text)
+            HStack(spacing: 10) {
+                Text("Axis Brain").font(AxisTokens.uiFont(14, weight: .bold))
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(theme.accent.opacity(0.14)).clipShape(Capsule())
+                    .foregroundStyle(theme.accent)
+                Text(themes.familyRaw + " · " + themes.glassRaw + " · " + themes.densityRaw)
+                    .font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
+            }
+            Text("This preview changes the second you tap a setting below.")
+                .font(AxisTokens.uiFont(13)).foregroundStyle(theme.secondary)
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).panelCard(theme)
     }
 
     var groupedCard: some View {

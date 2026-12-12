@@ -59,6 +59,13 @@ struct RootView: View {
                 .padding(.horizontal, 32)
                 .padding(.bottom, 12)
         }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20))
+                store.checkAll()
+            }
+        }
+        .onChange(of: tab) { _, _ in store.checkAll() }
         .onAppear {
             themes.applyAutoIfNeeded()
             store.checkAll()
