@@ -140,6 +140,11 @@ struct DevicesView: View {
                             .font(AxisTokens.uiFont(14))
                             .foregroundStyle(theme.secondary)
                             .multilineTextAlignment(.center)
+                        Text(store.lightsConnected == true
+                             ? "Synced · \(store.hubLatencyMs ?? 0) ms · Brightness \(Int(brightness)) · Ambient \(store.ambientOn == true ? "on" : "off")"
+                             : "Tap to check live")
+                            .font(AxisTokens.uiFont(12, weight: .bold))
+                            .foregroundStyle(store.lightsConnected == true ? Color.green : AxisTokens.blue)
                     }
                 }
                 .frame(maxWidth: .infinity)
