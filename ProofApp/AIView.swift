@@ -142,8 +142,20 @@ struct AIView: View {
                     }
                 }
 
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Button("Go") { send() }
+                        Button("Copy Block") { UIPasteboard.general.string = messages.last?.text }
+                        Button("Next Step") { input = "What is my next move?"; send() }
+                        Button("Pinned Notes") { input = store.notes.isEmpty ? "No pinned notes yet" : store.notes; }
+                        Button("Tidy Checklist") { input = "Make a tidy checklist for today"; send() }
+                        Button("Favorite Rules") { input = "Use my favorite rules"; }
+                    }
+                    .font(AxisTokens.uiFont(13, weight: .bold)).foregroundStyle(AxisTokens.blue)
+                    .padding(.horizontal, 20)
+                }
                 HStack(spacing: AxisTokens.space8) {
-                    TextField("Ask Axis...", text: $input, axis: .vertical)
+                    TextField("Message Axis...", text: $input, axis: .vertical)
                         .font(AxisTokens.uiFont(16))
                         .foregroundStyle(ink)
                         .lineLimit(1...4)
