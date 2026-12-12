@@ -9,8 +9,8 @@ struct DevicesView: View {
     @Environment(PanelStore.self) var store
     @Binding var anchor: String
     var theme: PanelTheme { themes.theme }
-    @State private var brightness: Double = 55
-    @State private var lightsOn = true
+    @AppStorage("lightsBrightness") private var brightness: Double = 55
+    @AppStorage("lightsOn") private var lightsOn = true
 
     var body: some View {
         ZStack {
@@ -366,9 +366,18 @@ extension DevicesView {
     var control: some View {
         @Bindable var store = store
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Control")
-                .font(AxisTokens.uiFont(20, weight: .bold))
-                .foregroundStyle(theme.text)
+            HStack(spacing: 10) {
+                Text("Control")
+                    .font(AxisTokens.uiFont(20, weight: .bold))
+                    .foregroundStyle(theme.text)
+                if store.hubBusy { ProgressView().tint(AxisTokens.blue) }
+                Spacer()
+                if let online = store.hubOnline {
+                    Text(online ? "Hub online" : "Hub offline")
+                        .font(AxisTokens.uiFont(13, weight: .semibold))
+                        .foregroundStyle(online ? AxisTokens.liveGreen : theme.secondary)
+                }
+            }
             Text("Real actions through your mini PC.")
                 .font(AxisTokens.uiFont(14))
                 .foregroundStyle(theme.secondary)
@@ -428,5 +437,6 @@ extension DevicesView {
         }
         .buttonStyle(.axisPress)
         .disabled(store.hubBusy)
+        .opacity(store.hubBusy ? 0.55 : 1)
     }
 }

@@ -245,6 +245,8 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(16)
         .panelCard(theme)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(value)")
     }
 
     // Mockup order and subtitles, honest live status on the right.
