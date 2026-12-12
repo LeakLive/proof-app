@@ -29,7 +29,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" simbuild/Build/Products/Debug-iphonesimulator/ProofApp.app
           sh scripts/audit-capture.sh "$UDID" com.kayden.proofapp
-          ls -lh screenshots
+          ls -lh Axis-screenshots
       - uses: actions/upload-artifact@v4
         with:
           name: ProofApp-ipa
@@ -37,4 +37,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Axis-screenshots
-          path: screenshots
+          path: Axis-screenshots
